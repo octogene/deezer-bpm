@@ -250,6 +250,15 @@ async fn start_sync(
                   OR current.deleted != incoming.deleted
                   OR COALESCE(current.bpm, -1) != COALESCE(incoming.bpm, -1)
                 )
+                -- A deletion only applies to a track that currently exists as a
+                -- live row. Tombstoning a track that was never stored (or is
+                -- already tombstoned) is a no-op, so drop it here instead of
+                -- inserting a tombstone row -- those bypass track_count and
+                -- would otherwise let a code holder grow a space without bound.
+                AND (
+                  incoming.deleted = 0
+                  OR (current.track_id IS NOT NULL AND current.deleted = 0)
+                )
             ),
             -- Brand-new tracks are admitted in track_id order, up to whatever
             -- room is left under the cap. Capacity-neutral changes (edits and

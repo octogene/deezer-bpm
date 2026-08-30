@@ -534,6 +534,46 @@ describe("sync protocol", () => {
     assert.ok(state.changes.some((c) => c.trackId === "5" && c.bpm === 130));
   });
 
+  test("deleting a track that was never stored is a no-op", async () => {
+    const code = await createSpace();
+    await syncAll(code, {
+      baseRevision: 0,
+      force: false,
+      changes: [{ trackId: "111", bpm: 128 }],
+    });
+
+    // A tombstone for a track that does not exist must not create a row --
+    // otherwise a code holder could grow the space past its cap with
+    // uncounted tombstones. The revision must not advance and nothing is
+    // returned.
+    const phantom = await sync(code, {
+      baseRevision: 1,
+      force: false,
+      changes: [{ trackId: "999", bpm: null }],
+    });
+    assert.equal(phantom.status, 200);
+    assert.equal(phantom.body.revision, 1, "a phantom delete must not advance");
+    assert.equal(phantom.body.capacityExceeded, false);
+
+    // Even forcing it must not fabricate a tombstone.
+    const forced = await sync(code, {
+      baseRevision: 1,
+      force: true,
+      changes: [{ trackId: "999", bpm: null }],
+    });
+    assert.equal(forced.body.revision, 1, "force must not fabricate a delete");
+
+    const state = await syncAll(code, {
+      baseRevision: 0,
+      force: false,
+      changes: [],
+    });
+    assert.ok(
+      !state.changes.some((c) => c.trackId === "999"),
+      "no tombstone row for the never-stored track may appear in the delta",
+    );
+  });
+
   test("reviving a tombstoned track counts against the cap like any new track", async () => {
     const code = await createSpace();
     await syncAll(code, {
