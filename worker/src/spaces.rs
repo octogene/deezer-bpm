@@ -87,16 +87,15 @@ pub(crate) async fn create_space(req: &mut Request, env: &Env) -> Result<Respons
 
     let code = generate_code()?;
     let hash = sync_hash(&code);
-    let now = (Date::now().as_millis() / 1000) as i64;
-    let args = [
-        D1Type::Text(&hash),
-        D1Type::Integer(i32::try_from(now).unwrap_or(i32::MAX)),
-    ];
+    // Timestamps come from SQLite's unixepoch() -- a 64-bit value, matching the
+    // advance and cleanup queries -- rather than a Rust i32, which would clamp
+    // (and freeze new spaces' created_at) past 2038.
+    let args = [D1Type::Text(&hash)];
     env.d1("DB")?
         .prepare(
             "INSERT INTO sync_spaces
              (sync_hash, revision, created_at, last_active_at, track_count, active)
-             VALUES (?1, 0, ?2, ?2, 0, 1)",
+             VALUES (?1, 0, unixepoch(), unixepoch(), 0, 1)",
         )
         .bind_refs(&args)?
         .run()
