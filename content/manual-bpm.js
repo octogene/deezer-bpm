@@ -6,8 +6,12 @@
   // Shared by both the content script and the popup (see popup/popup.html),
   // which run in separate JS contexts with no other way to share code.
 
+  // Must match MAX_TRACK_ID_LENGTH in worker/wrangler.toml: the server rejects
+  // a whole request over one longer id.
+  const TRACK_ID_PATTERN = /^\d{1,20}$/;
+
   function isValidTrackId(id) {
-    return /^\d+$/.test(String(id).trim());
+    return TRACK_ID_PATTERN.test(String(id).trim());
   }
 
   function isValidManualBpm(bpm) {

@@ -63,8 +63,12 @@
     tabs.create({ url: runtime.getURL("docs/whatsnew/index.html") });
   });
 
+  // Must match MAX_TRACK_ID_LENGTH in worker/wrangler.toml: the server rejects
+  // a whole request over one longer id.
+  const TRACK_ID_PATTERN = /^\d{1,20}$/;
+
   function isValidId(id) {
-    return /^\d+$/.test(String(id).trim());
+    return TRACK_ID_PATTERN.test(String(id).trim());
   }
 
   function isValidBpm(bpm) {

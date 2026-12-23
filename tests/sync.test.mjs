@@ -145,3 +145,33 @@ test("sync requests carry a timeout", async () => {
 
   assert.ok(server.requests[0].init.signal instanceof AbortSignal);
 });
+
+test("an oversized track id cannot block syncing", async () => {
+  const oversized = "1".repeat(21);
+  const server = createServer();
+  const store = createStore({ [oversized]: 120, 5: 100 });
+
+  const result = await boot(store, server.fetch)({ type: "sync" });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(server.requests[0].changes, [{ trackId: "5", bpm: 100 }]);
+});
+
+test("CSV import skips oversized track ids", () => {
+  const window = {};
+  for (const file of ["content/manual-bpm.js", "popup/csv.js"]) {
+    const script = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    new Function("window", script)(window);
+  }
+  const longest = "1".repeat(20);
+
+  const result = window.DeezerBpm.csv.validateAndBuild(
+    `track_id,bpm\n${longest}1,120\n${longest},100\n`,
+  );
+
+  assert.deepEqual(result, {
+    valid: { [longest]: 100 },
+    imported: 1,
+    skipped: 1,
+  });
+});
