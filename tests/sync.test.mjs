@@ -175,3 +175,14 @@ test("CSV import skips oversized track ids", () => {
     skipped: 1,
   });
 });
+
+test("the manifest only requests access to Deezer", () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../manifest.json", import.meta.url), "utf8"),
+  );
+
+  assert.deepEqual(manifest.host_permissions, [
+    "https://www.deezer.com/*",
+    "https://api.deezer.com/*",
+  ]);
+});

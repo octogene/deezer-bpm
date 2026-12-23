@@ -22,11 +22,7 @@
     }
   },
   "permissions": ["storage", "alarms"],
-  "host_permissions": [
-    "https://www.deezer.com/*",
-    "https://api.deezer.com/*",
-    "https://deezer-bpm-sync.ooctogene.workers.dev/*"
-  ],
+  "host_permissions": ["https://www.deezer.com/*", "https://api.deezer.com/*"],
   "browser_specific_settings": {
     "gecko": {
       "id": "{daa6e7d2-9aaf-4898-89a4-0f7224841a44}",

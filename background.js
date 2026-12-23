@@ -14,8 +14,8 @@
   const MANUAL_BPM_STORAGE_KEY = "deezerBpmManualOverrides";
   const SYNC_SETTINGS_KEY = "deezerBpmSync";
 
-  // Replace this after deploying the Worker; the host must also be present in
-  // manifest.json `host_permissions`.
+  // Replace this after deploying the Worker. It needs no host permission: the
+  // Worker allows cross-origin requests.
   const SYNC_ENDPOINT = "https://deezer-bpm-sync.ooctogene.workers.dev";
   const SYNC_ALARM_NAME = "deezerBpmAutoSync";
   const SYNC_INTERVAL_MIN = 15;

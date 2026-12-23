@@ -98,8 +98,8 @@ servers, and we don't have any other third-party processors.
 
 The extension requests `storage` and `alarms` permissions (for saving your
 overrides and running periodic auto-sync), and host permissions for
-`deezer.com`, `api.deezer.com`, and our sync server's domain. It does not
-request permission to read other websites or your general browsing activity.
+`deezer.com` and `api.deezer.com`. It does not request permission to read other
+websites or your general browsing activity.
 
 ## Changes to this policy
 
