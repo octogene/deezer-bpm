@@ -10,7 +10,7 @@ compatibility_date = "2024-11-01"
 # Compile the Rust crate to wasm. worker-build is installed on demand; it emits
 # the JS shim referenced by `main` above.
 [build]
-command = "cargo install -q worker-build && worker-build --release"
+command = "cargo install -q worker-build@^0.8 && worker-build --release"
 
 # D1 stores revisioned per-track overrides and deletion tombstones. The ID
 # below is a placeholder: `--local` runs against a local SQLite file and

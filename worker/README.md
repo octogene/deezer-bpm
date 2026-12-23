@@ -73,7 +73,7 @@ export CLOUDFLARE_API_TOKEN="..."
 npx wrangler r2 bucket create deezer-bpm-terraform-state
 
 cd worker
-cargo install worker-build
+cargo install "worker-build@^0.8"
 worker-build --release
 
 cd terraform

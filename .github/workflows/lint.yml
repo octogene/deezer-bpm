@@ -68,7 +68,7 @@ jobs:
       - name: Build Worker
         working-directory: worker
         run: |
-          cargo install worker-build --locked
+          cargo install "worker-build@^0.8" --locked
           worker-build --release
 
       - name: Integration tests (local Wrangler/D1)
