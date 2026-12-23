@@ -89,6 +89,13 @@ const SEEDED = [
 
 const CLEANUP_ROUNDS = 3;
 
+// Kept out of SEEDED: syncing these would disturb the cleanup rounds.
+const IDLE_CODE = "HHHHH-HHHHH-HHHHH-HHHHH-HHHH2";
+const IDLE_DAYS = INACTIVE_RETENTION_DAYS - 1;
+const SYNCED = [
+  { code: IDLE_CODE, tracks: 1, createdDaysAgo: 200, idleDaysAgo: IDLE_DAYS },
+];
+
 let server;
 
 function syncHash(code) {
@@ -137,7 +144,7 @@ async function d1(sql) {
 function seedStatements() {
   const statements = [];
 
-  for (const space of SEEDED) {
+  for (const space of [...SEEDED, ...SYNCED]) {
     const hash = syncHash(space.code);
     const revision = space.tracks > 0 ? 1 : 0;
     statements.push(
@@ -190,22 +197,18 @@ function createSpace() {
   });
 }
 
-/** Probes a space with a read-only sync, which never writes last_active_at. */
-async function spaceExists(code) {
-  const response = await fetch(`${BASE}/sync`, {
+function sync(code, payload) {
+  return fetch(`${BASE}/sync`, {
     method: "POST",
     headers: { "X-Sync-Code": code, "Content-Type": "application/json" },
-    body: JSON.stringify({ baseRevision: 0, force: false, changes: [] }),
+    body: JSON.stringify({ baseRevision: 1, force: false, ...payload }),
   });
-  const body = await response.json();
+}
 
-  if (response.status === 404) {
-    assert.equal(body.code, "sync_space_not_found");
-    return false;
-  }
-
-  assert.equal(response.status, 200, `unexpected status: ${body.error}`);
-  return true;
+/** Reads D1 directly, because a sync would mark the space as active. */
+async function existingHashes() {
+  const rows = await d1("SELECT sync_hash FROM sync_spaces");
+  return new Set(rows.map((row) => row.sync_hash));
 }
 
 /**
@@ -318,10 +321,24 @@ describe("daily safety budget", () => {
   });
 });
 
+describe("sync activity", () => {
+  test("a download-only sync keeps a space from expiring", async () => {
+    const response = await sync(IDLE_CODE, { changes: [] });
+    assert.equal(response.status, 200);
+
+    const [space] = await d1(
+      `SELECT unixepoch() - last_active_at AS idle FROM sync_spaces
+       WHERE sync_hash = '${syncHash(IDLE_CODE)}'`,
+    );
+    assert.ok(space.idle < SECONDS_PER_DAY, `still idle for ${space.idle}s`);
+  });
+});
+
 describe("expired space cleanup", () => {
   test("deletes only expired spaces, in bounded batches", async () => {
+    const seeded = await existingHashes();
     for (const space of SEEDED) {
-      assert.ok(await spaceExists(space.code), `${space.label} was not seeded`);
+      assert.ok(seeded.has(syncHash(space.code)), `${space.label} not seeded`);
     }
 
     let expired = 0;
@@ -338,11 +355,12 @@ describe("expired space cleanup", () => {
 
       await runCleanup(SEEDED.length - expired);
 
+      const existing = await existingHashes();
       for (const space of SEEDED) {
         const gone =
           space.deletedInRound !== null && space.deletedInRound <= round;
         assert.equal(
-          await spaceExists(space.code),
+          existing.has(syncHash(space.code)),
           !gone,
           `${space.label} after round ${round}`,
         );
