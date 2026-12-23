@@ -206,7 +206,7 @@ function createSpace() {
 function sync(code, payload) {
   return fetch(`${BASE}/sync`, {
     method: "POST",
-    headers: { "X-Sync-Code": code, "Content-Type": "application/json" },
+    headers: { "X-Sync-Key": code, "Content-Type": "application/json" },
     body: JSON.stringify({ baseRevision: 1, force: false, ...payload }),
   });
 }

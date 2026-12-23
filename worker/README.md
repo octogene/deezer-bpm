@@ -10,7 +10,7 @@ SHA-256 hash is stored.
 `POST /spaces` verifies its challenge and creates a server-generated code.
 Unknown codes are never created implicitly by `/sync`.
 
-`POST /sync` requires an `X-Sync-Code` header and this JSON body:
+`POST /sync` requires an `X-Sync-Key` header and this JSON body:
 
 ```json
 {

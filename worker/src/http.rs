@@ -18,7 +18,7 @@ pub(crate) fn with_cors(mut response: Response) -> Result<Response> {
     headers.set("Cache-Control", "no-store")?;
     headers.set("Access-Control-Allow-Origin", "*")?;
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS")?;
-    headers.set("Access-Control-Allow-Headers", "X-Sync-Code, Content-Type")?;
+    headers.set("Access-Control-Allow-Headers", "X-Sync-Key, Content-Type")?;
     // Retry-After is not a CORS-safelisted response header, and the extension
     // has no host permission for this origin, so it must be exposed.
     headers.set("Access-Control-Expose-Headers", "Retry-After")?;
