@@ -114,3 +114,34 @@ test("force still overwrites a conflict in a later chunk", async () => {
   assert.equal(result.conflicts, 0);
   assert.equal(server.rows.get("900000").bpm, 130);
 });
+
+test("an edit made during a slow sync is saved at once and kept", async () => {
+  const server = createServer({ 1: 100, 2: 110 });
+  const store = createStore({});
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  const send = boot(store, async (...args) => {
+    await gate;
+    return server.fetch(...args);
+  });
+
+  const syncing = send({ type: "sync" });
+  const edit = send({ type: "set-manual-override", trackId: "1", bpm: 140 });
+  const saved = await Promise.race([
+    edit,
+    new Promise((resolve) => setTimeout(resolve, 200, "blocked")),
+  ]);
+  release();
+  await syncing;
+
+  assert.deepEqual(saved, { ok: true });
+  assert.deepEqual(store[OVERRIDES_KEY], { 1: 140, 2: 110 });
+});
+
+test("sync requests carry a timeout", async () => {
+  const server = createServer();
+
+  await boot(createStore({ 1: 100 }), server.fetch)({ type: "sync" });
+
+  assert.ok(server.requests[0].init.signal instanceof AbortSignal);
+});
