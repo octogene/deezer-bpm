@@ -101,3 +101,22 @@ test("space creation is throttled at the configured per-IP limit", async () => {
     `creation was never throttled past ${limit} attempts: ${statuses.join(",")}`,
   );
 });
+
+test("one flooding IP does not lock out others", async () => {
+  const status = async (ip) => {
+    const response = await fetch(`${BASE}/activate`, {
+      headers: { "CF-Connecting-IP": ip },
+    });
+    await response.arrayBuffer();
+    return response.status;
+  };
+  const flood = configuredLimit("GLOBAL_RATE_LIMITER") + 20;
+  let throttled = 0;
+
+  for (let attempt = 0; attempt < flood; attempt++) {
+    if ((await status("192.0.2.1")) === 429) throttled += 1;
+  }
+
+  assert.ok(throttled > 0, "the flooding IP must be throttled");
+  assert.equal(await status("192.0.2.2"), 200);
+});
