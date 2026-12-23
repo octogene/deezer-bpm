@@ -90,9 +90,8 @@ struct SyncScope<'a> {
 impl SyncScope<'_> {
     /// Record rows that were actually read, after the response is built.
     ///
-    /// The pre-request admission only reserves the cost of the space lookup and
-    /// the incoming change probe, so a request for an unknown code cannot burn a
-    /// whole page of the daily read budget. This settles the real cost of the
+    /// The admissions before it only reserve the cost of the space lookup and the
+    /// incoming change probe. This settles the real cost of the
     /// delta query afterwards, off the response path, so the budget stays
     /// accurate without adding latency or a second blocking round-trip.
     fn settle_read_rows(&self, rows: u64) {
@@ -146,21 +145,15 @@ pub(crate) async fn sync(req: &mut Request, env: &Env, ctx: &Context) -> Result<
         return with_cors(json_error(&message, "invalid_request", 400)?);
     }
 
-    // Reserve only what is certain: the space lookup, plus one probe row per
-    // incoming change for the eligibility join. The delta page is settled after
-    // it is read. Reserving a worst-case page here would let a flood of requests
-    // for non-existent codes close the breaker for every real user.
-    let changes = payload.changes.len() as u64;
-    if !admit(
-        env,
-        Admission {
-            kind: AdmissionKind::Sync,
-            read_rows: changes.saturating_add(1),
-            write_rows: changes,
-        },
-    )
-    .await?
-    {
+    // Charge only the lookup until the code is known to exist. Reserving the
+    // upload here would let a flood of made-up codes spend the daily budget and
+    // close the breaker for every real user.
+    let lookup = Admission {
+        kind: AdmissionKind::Lookup,
+        read_rows: 1,
+        write_rows: 0,
+    };
+    if !admit(env, lookup).await? {
         return budget_exhausted();
     }
 
@@ -181,6 +174,18 @@ pub(crate) async fn sync(req: &mut Request, env: &Env, ctx: &Context) -> Result<
             )?)
         }
     };
+
+    // One probe row per incoming change for the eligibility join. The delta page
+    // is settled after it is read.
+    let changes = payload.changes.len() as u64;
+    let upload = Admission {
+        kind: AdmissionKind::Sync,
+        read_rows: changes,
+        write_rows: changes,
+    };
+    if !admit(env, upload).await? {
+        return budget_exhausted();
+    }
 
     if space.stale == 1 {
         mark_active(&scope.db, &scope.hash).await?;

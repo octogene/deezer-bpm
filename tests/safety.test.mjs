@@ -27,6 +27,10 @@ const SECONDS_PER_DAY = 86_400;
 // Small enough to hit in a test, and each one is asserted against below rather
 // than assumed, so a change here cannot silently weaken the test.
 const CREATION_BUDGET = 2;
+const REQUEST_BUDGET = 20;
+const WRITE_ROW_BUDGET = 20;
+// Must match MAX_CHANGES in wrangler.test.toml.
+const MAX_CHANGES = 10;
 const CLEANUP_BATCH_SIZE = 2;
 const EMPTY_RETENTION_DAYS = 1;
 const INACTIVE_RETENTION_DAYS = 30;
@@ -90,9 +94,11 @@ const SEEDED = [
 const CLEANUP_ROUNDS = 3;
 
 // Kept out of SEEDED: syncing these would disturb the cleanup rounds.
+const BUDGET_CODE = "GGGGG-GGGGG-GGGGG-GGGGG-GGGG2";
 const IDLE_CODE = "HHHHH-HHHHH-HHHHH-HHHHH-HHHH2";
 const IDLE_DAYS = INACTIVE_RETENTION_DAYS - 1;
 const SYNCED = [
+  { code: BUDGET_CODE, tracks: 1, createdDaysAgo: 0, idleDaysAgo: 0 },
   { code: IDLE_CODE, tracks: 1, createdDaysAgo: 200, idleDaysAgo: IDLE_DAYS },
 ];
 
@@ -264,6 +270,10 @@ before(async () => {
       "--var",
       `DAILY_CREATION_BUDGET:${CREATION_BUDGET}`,
       "--var",
+      `DAILY_REQUEST_BUDGET:${REQUEST_BUDGET}`,
+      "--var",
+      `DAILY_WRITE_ROW_BUDGET:${WRITE_ROW_BUDGET}`,
+      "--var",
       `CLEANUP_BATCH_SIZE:${CLEANUP_BATCH_SIZE}`,
       "--var",
       `EMPTY_SPACE_RETENTION_DAYS:${EMPTY_RETENTION_DAYS}`,
@@ -318,6 +328,31 @@ describe("daily safety budget", () => {
       countBefore[0].n,
       "a refused creation must not insert a space",
     );
+  });
+
+  test("uploads to unknown codes do not spend the budget", async () => {
+    const changes = Array.from({ length: MAX_CHANGES }, (_, i) => ({
+      trackId: String(i + 1),
+      bpm: 120,
+    }));
+    for (let attempt = 0; attempt < REQUEST_BUDGET; attempt++) {
+      const response = await sync(`UNKNOWN-SYNC-CODE-${attempt}`, { changes });
+      assert.equal(response.status, 404, `attempt ${attempt}`);
+    }
+
+    const real = await sync(BUDGET_CODE, { changes });
+    assert.equal(real.status, 200, "a real space must still be able to upload");
+  });
+
+  test("uploads to a real space do spend the budget", async () => {
+    const changes = Array.from({ length: MAX_CHANGES }, (_, i) => ({
+      trackId: String(i + 1),
+      bpm: 130,
+    }));
+    const response = await sync(BUDGET_CODE, { changes });
+
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "safety_budget_exhausted");
   });
 });
 
