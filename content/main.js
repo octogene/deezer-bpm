@@ -191,6 +191,7 @@
     onReady: handleMiniplayerReady,
   });
 
+  window.DeezerBpm.navigation.initNavigation();
   setupTitleObserver(handleUrlChange);
   setupPopstateObserver(handleUrlChange);
   setupPagehideObserver(() => {

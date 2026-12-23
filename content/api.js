@@ -22,6 +22,8 @@
     scheduleSaveCache,
   } = window.DeezerBpm.cache;
 
+  const { toSong, saveSong } = window.DeezerBpm.songs;
+
   function createQueue(max = 3) {
     return {
       running: 0,
@@ -77,6 +79,10 @@
 
         bpmCache.set(id, bpm);
         scheduleSaveCache();
+        // An error answer has no title.
+        if (data.title) {
+          saveSong(id, toSong(data));
+        }
 
         return bpm;
       } finally {

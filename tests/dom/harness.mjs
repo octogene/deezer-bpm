@@ -28,6 +28,8 @@ const SCRIPT_ORDER = [
   "manual-bpm.js",
   "utils.js",
   "cache.js",
+  "songs.js",
+  "navigation.js",
   "api.js",
   "badge.js",
   "playlist.js",

@@ -40,11 +40,13 @@
         "content/manual-bpm.js",
         "content/utils.js",
         "content/cache.js",
+        "content/songs.js",
         "content/api.js",
         "content/resolver.js",
         "content/badge.js",
         "content/playlist.js",
         "content/observers.js",
+        "content/navigation.js",
         "content/main.js"
       ],
       "css": ["styles.css"],
