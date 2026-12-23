@@ -1,0 +1,108 @@
+/* Extends popup.css, which provides the colors and the base reset. */
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  width: auto;
+  min-width: 220px;
+  padding: 0 12px 12px;
+}
+
+#search {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 8px;
+  padding: 12px 0 8px;
+  background: var(--bg);
+}
+
+#search input {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+#search input:focus {
+  outline: none;
+  border-color: var(--purple);
+}
+
+#search-text {
+  flex: 1;
+}
+
+#search-bpm {
+  width: 84px;
+}
+
+#count,
+#progress {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+#results {
+  margin-top: 8px;
+  list-style: none;
+}
+
+#results button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+#results button:hover,
+#results button:focus-visible {
+  border-color: var(--border);
+  outline: none;
+  background: var(--surface);
+}
+
+.song-title,
+.song-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-title {
+  font-weight: 600;
+}
+
+.song-artist {
+  grid-row: 2;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.song-bpm {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  color: var(--purple-lt);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.song-bpm--manual {
+  color: var(--green);
+}
+
+.song-bpm--unknown {
+  color: var(--muted);
+  font-weight: 400;
+}

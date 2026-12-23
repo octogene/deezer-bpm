@@ -14,6 +14,7 @@
   const { buildCsv } = window.DeezerBpm.csv;
 
   let els = {};
+  let currentWindowId = null;
 
   document.addEventListener("DOMContentLoaded", init);
 
@@ -22,6 +23,7 @@
       count: document.getElementById("count"),
       exportBtn: document.getElementById("export-btn"),
       importBtn: document.getElementById("import-btn"),
+      sidebarBtn: document.getElementById("sidebar-btn"),
       status: document.getElementById("status"),
       syncCode: document.getElementById("sync-code"),
       generateBtn: document.getElementById("generate-btn"),
@@ -35,6 +37,8 @@
 
     els.exportBtn.addEventListener("click", onExport);
     els.importBtn.addEventListener("click", openImportWindow);
+    els.sidebarBtn.addEventListener("click", openSidebar);
+    windows.getCurrent().then(({ id }) => (currentWindowId = id));
 
     els.generateBtn.addEventListener("click", onGenerateCode);
     els.copyBtn.addEventListener("click", onCopyCode);
@@ -126,6 +130,23 @@
       width: 360,
       height: 340,
     });
+  }
+
+  // ── Sidebar ───────────────────────────────────────────────────────────────
+
+  // Both browsers only allow this directly inside a click, so nothing may be
+  // awaited first. That is why the window id is looked up in init().
+  async function openSidebar() {
+    try {
+      if (typeof browser !== "undefined" && browser.sidebarAction) {
+        await browser.sidebarAction.open();
+      } else {
+        await chrome.sidePanel.open({ windowId: currentWindowId });
+      }
+      window.close();
+    } catch (error) {
+      setStatus(`Could not open the sidebar: ${error.message}`, "err");
+    }
   }
 
   // ── Sync ──────────────────────────────────────────────────────────────────

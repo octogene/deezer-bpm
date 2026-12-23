@@ -21,6 +21,15 @@
       "128": "icons/icon128.png"
     }
   },
+  "sidebar_action": {
+    "default_panel": "sidebar/sidebar.html",
+    "default_title": "Deezer BPM songs",
+    "default_icon": {
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "open_at_install": false
+  },
   "permissions": ["storage", "alarms"],
   "host_permissions": ["https://www.deezer.com/*", "https://api.deezer.com/*"],
   "browser_specific_settings": {

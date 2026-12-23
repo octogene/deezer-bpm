@@ -18,4 +18,10 @@ if (!script) {
 
 manifest.background = { service_worker: script };
 
+// Firefox's sidebar_action is called side_panel in Chrome, and needs a
+// permission there.
+manifest.side_panel = { default_path: manifest.sidebar_action.default_panel };
+manifest.permissions.push("sidePanel");
+delete manifest.sidebar_action;
+
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
