@@ -103,10 +103,11 @@ impl DurableObject for SafetyBudget {
 }
 
 pub(crate) async fn apply_common_limits(req: &Request, env: &Env) -> Result<bool> {
-    if !apply_limit(env, GLOBAL_LIMITER, "all").await? {
+    // Per-IP first: a throttled client must not use up the shared allowance.
+    if !apply_limit(env, IP_LIMITER, &client_ip(req)?).await? {
         return Ok(false);
     }
-    apply_limit(env, IP_LIMITER, &client_ip(req)?).await
+    apply_limit(env, GLOBAL_LIMITER, "all").await
 }
 
 pub(crate) async fn apply_limit(env: &Env, binding: &str, key: &str) -> Result<bool> {
