@@ -888,11 +888,11 @@
             API — never through a server we operate.
           </p>
           <p data-i18n-html="faq_privacy_long2">
-            If you turn sync on, only track IDs and BPM values travel to our
-            Cloudflare-hosted sync server, keyed by a hash of your sync code —
-            never the code itself, and never a name, email, or account. The full
-            breakdown of what's stored, for how long, and who processes it is in
-            the
+            If you turn sync on, only your sync code, track IDs and BPM values
+            travel to our Cloudflare-hosted sync server. The database keeps a
+            hash of the code, never the code itself, and we never ask for a
+            name, email, or account. The full breakdown of what's stored, for
+            how long, and who processes it is in the
             <a
               href="https://github.com/octogene/deezer-bpm/blob/master/PRIVACY.md"
               target="_blank"
@@ -1246,7 +1246,7 @@
           faq_privacy_long1:
             "Vos BPM saisis manuellement ne vivent que dans le stockage local de l'extension tant que vous n'avez pas activé la synchronisation. La recherche du BPM d'un titre envoie son titre, son artiste ou son identifiant directement depuis votre navigateur vers l'API publique de Deezer — jamais via un serveur que nous exploitons.",
           faq_privacy_long2:
-            'Si vous activez la synchronisation, seuls les identifiants de titres et les valeurs BPM sont envoyés vers notre serveur de synchronisation hébergé sur Cloudflare, indexés par un hachage de votre code — jamais le code lui-même, ni un nom, un e-mail ou un compte. Le détail complet de ce qui est stocké, pour combien de temps, et par qui, se trouve dans la <a href="https://github.com/octogene/deezer-bpm/blob/master/PRIVACY.md" target="_blank" rel="noopener">politique de confidentialité</a>.',
+            'Si vous activez la synchronisation, seuls votre code de synchronisation, les identifiants de titres et les valeurs BPM sont envoyés vers notre serveur hébergé sur Cloudflare. La base de données conserve un hachage du code, jamais le code lui-même, et nous ne demandons ni nom, ni e-mail, ni compte. Le détail complet de ce qui est stocké, pour combien de temps, et par qui, se trouve dans la <a href="https://github.com/octogene/deezer-bpm/blob/master/PRIVACY.md" target="_blank" rel="noopener">politique de confidentialité</a>.',
 
           faq_queue_diff_q:
             "Pourquoi les valeurs BPM dans la file d'attente sont-elles parfois différentes du badge ou de ce qu'elles étaient avant ?",
