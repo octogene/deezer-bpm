@@ -1,6 +1,6 @@
 # Privacy Policy — Deezer BPM
 
-**Last updated:** 2026-08-22
+**Last updated:** 2026-12-23
 
 Deezer BPM is a browser extension that shows the BPM of tracks on
 [deezer.com](https://www.deezer.com) and lets you save your own BPM values for
@@ -13,11 +13,11 @@ device.
 
 ## Summary
 
-| Data                                         | Leaves your device?                 | Where it goes                                          | Why                                                    |
-| -------------------------------------------- | ----------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
-| Manual BPM overrides (track ID + BPM)        | Only if you turn on **Online sync** | Our sync server (Cloudflare)                           | Let you reuse your overrides on another browser/device |
-| Track/artist titles you're viewing on Deezer | Yes, always                         | Deezer's public API (`api.deezer.com`)                 | Look up the track's BPM and metadata                   |
-| Your IP address                              | Only when creating a new sync code  | Cloudflare (Turnstile anti-abuse check, rate limiting) | Prevent spam/abuse of the sync service                 |
+| Data                                         | Leaves your device?                         | Where it goes                                          | Why                                                    |
+| -------------------------------------------- | ------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| Manual BPM overrides (track ID + BPM)        | Only if you turn on **Online sync**         | Our sync server (Cloudflare)                           | Let you reuse your overrides on another browser/device |
+| Track/artist titles you're viewing on Deezer | Yes, always                                 | Deezer's public API (`api.deezer.com`)                 | Look up the track's BPM and metadata                   |
+| Your IP address                              | When creating a sync code and on every sync | Cloudflare (Turnstile anti-abuse check, rate limiting) | Prevent spam/abuse of the sync service                 |
 
 Nothing above is sold, shared with advertisers, or used to build a profile of
 you.
@@ -50,6 +50,8 @@ Sync is off by default. If you turn it on, here's exactly what happens:
   IP address ourselves — Cloudflare's rate limiter only keeps short-lived
   counters, and Turnstile verification is handled entirely by Cloudflare per
   its own privacy terms.
+- **Every sync** is also rate limited by IP address, using the same short-lived
+  Cloudflare counters.
 - **The sync code itself** is a random string generated on the server (125
   bits of randomness) — it is not derived from anything about you, and we
   never ask for a name, email, or any other identifying information to
@@ -60,12 +62,12 @@ Sync is off by default. If you turn it on, here's exactly what happens:
   more browsers, each sync sends the track IDs and BPM values you've
   manually set to our server, and pulls back any changes made from your
   other devices. We store this as `(sync code hash, track ID, BPM value)` in
-  a Cloudflare D1 database. The sync code is never stored in plain text —
-  only its SHA-256 hash is kept, so we can't reverse it back to the code you
-  were given.
+  a Cloudflare D1 database. Your browser sends the sync code itself over
+  HTTPS with each sync; the server hashes it and the database keeps only the
+  SHA-256 hash, which can't be reversed back to the code you were given.
 - **Nothing else is sent.** No browsing history, no other Deezer activity,
   no device or account identifiers travel with a sync request beyond what's
-  needed to apply the change (the track ID/BPM pairs and the code's hash).
+  needed to apply the change (the track ID/BPM pairs and the sync code).
 
 ### Data retention
 
