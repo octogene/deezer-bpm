@@ -100,8 +100,7 @@ also enforces strict UTC-day admission budgets before D1.
 After deployment, the endpoint is
 `https://<worker_name>.<account_workers_subdomain>.workers.dev`. The release
 workflow reads it after Terraform applies the deployment and injects it into
-`SYNC_ENDPOINT` in `background.js` and `host_permissions` in `manifest.json`
-before building the extension.
+`SYNC_ENDPOINT` in `background.js` before building the extension.
 
 ### Remote state
 

@@ -17,15 +17,13 @@ if (
 
 const syncEndpoint = url.origin;
 const backgroundPath = "background.js";
-const endpointPattern = /const SYNC_ENDPOINT = "([^"]+)";/;
+const endpointPattern = /const SYNC_ENDPOINT = "[^"]+";/;
 const background = await readFile(backgroundPath, "utf8");
-const endpointMatch = background.match(endpointPattern);
 
-if (!endpointMatch) {
+if (!endpointPattern.test(background)) {
   throw new Error("SYNC_ENDPOINT declaration was not found in background.js");
 }
 
-const previousEndpoint = endpointMatch[1];
 await writeFile(
   backgroundPath,
   background.replace(
@@ -33,16 +31,3 @@ await writeFile(
     `const SYNC_ENDPOINT = "${syncEndpoint}";`,
   ),
 );
-
-const manifestPath = "manifest.json";
-const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-const hostPermission = `${syncEndpoint}/*`;
-
-manifest.host_permissions = manifest.host_permissions.filter(
-  (permission) => permission !== `${previousEndpoint}/*`,
-);
-if (!manifest.host_permissions.includes(hostPermission)) {
-  manifest.host_permissions.push(hostPermission);
-}
-
-await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
