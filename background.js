@@ -36,7 +36,7 @@
     return Math.max(1, SYNC_INTERVAL_MIN + jitter);
   }
 
-  const DEBUG = true;
+  const DEBUG = false;
   const log = (...args) => {
     if (DEBUG) console.log("[Deezer BPM][bg]", ...args);
   };

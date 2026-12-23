@@ -186,3 +186,11 @@ test("the manifest only requests access to Deezer", () => {
     "https://api.deezer.com/*",
   ]);
 });
+
+test("syncing does not log to the console", async (t) => {
+  const log = t.mock.method(console, "log", () => {});
+
+  await boot(createStore({ 1: 100 }), createServer().fetch)({ type: "sync" });
+
+  assert.equal(log.mock.callCount(), 0);
+});
