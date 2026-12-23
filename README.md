@@ -57,6 +57,9 @@ A browser extension for Firefox and Chrome that displays the BPM of songs on [De
 4. To filter or select tracks by BPM, click the **filter icon** on the badge
    - Enter an expression: `>120` (greater than 120), `<=90` (less or equal to 90), `120-130` (range), or `124` (exact match)
    - Matching tracks are highlighted and automatically checked in the playlist
+5. To search every song seen so far, open the extension popup and click **Open sidebar**
+   - Search by title, artist or BPM, using the same expressions
+   - Click a song to open it in the Deezer tab without interrupting the music
 
 ## Syncing manual overrides across browsers
 
@@ -93,6 +96,7 @@ deezer-bpm/
 ├── background.js   # service worker: update page + online-sync engine/alarm
 ├── content/        # content script modules
 ├── popup/          # browser-action popup (export/import + sync UI)
+├── sidebar/        # song search (Firefox sidebar, Chrome side panel)
 ├── worker/         # Cloudflare Worker + D1 sync backend (deploy separately)
 ├── styles.css      # badge and inline BPM tag styles
 ├── _locales/       # internationalization support
