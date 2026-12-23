@@ -121,7 +121,8 @@ pub(crate) async fn sync(req: &mut Request, env: &Env, ctx: &Context) -> Result<
         return with_cors(json_error("payload too large", "payload_too_large", 413)?);
     }
 
-    let code = req.headers().get("X-Sync-Code")?.unwrap_or_default();
+    // "key" in the name makes Cloudflare redact the value in logged headers.
+    let code = req.headers().get("X-Sync-Key")?.unwrap_or_default();
     if !valid_code(&code) {
         return with_cors(json_error("invalid sync code", "invalid_sync_code", 400)?);
     }

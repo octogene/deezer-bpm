@@ -75,7 +75,7 @@ async function createSpace() {
 async function sync(code, payload) {
   const response = await fetch(`${BASE}/sync`, {
     method: "POST",
-    headers: { "X-Sync-Code": code, "Content-Type": "application/json" },
+    headers: { "X-Sync-Key": code, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   return {
@@ -691,6 +691,12 @@ describe("sync protocol", () => {
     assert.equal(
       preflight.headers.get("access-control-expose-headers"),
       "Retry-After",
+    );
+    // The extension has no host permission for the Worker, so it relies on CORS.
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+    assert.equal(
+      preflight.headers.get("access-control-allow-headers"),
+      "X-Sync-Key, Content-Type",
     );
   });
 });

@@ -228,7 +228,7 @@
       const response = await fetch(`${SYNC_ENDPOINT}/sync`, {
         method: "POST",
         headers: {
-          "X-Sync-Code": code,
+          "X-Sync-Key": code,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
