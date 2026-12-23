@@ -13,6 +13,9 @@ use crate::http::{budget_exhausted, content_length, json_error, rate_limited, wi
 use crate::validate::{decode_cursor, encode_cursor, validate_request, Cursor};
 
 const MAX_BODY_BYTES: usize = 1024 * 1024;
+/// How stale `last_active_at` may get before a sync refreshes it: one day, so
+/// frequent auto-syncs do not each cost a write.
+const ACTIVITY_REFRESH_SECONDS: i32 = 86_400;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +39,9 @@ pub(crate) struct ClientChange {
 #[derive(Debug, Deserialize)]
 pub(crate) struct SpaceRow {
     revision: i32,
+    /// 1 when `last_active_at` is due for a refresh. Only `read_space` sets it.
+    #[serde(default)]
+    stale: i32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -175,6 +181,10 @@ pub(crate) async fn sync(req: &mut Request, env: &Env, ctx: &Context) -> Result<
             )?)
         }
     };
+
+    if space.stale == 1 {
+        mark_active(&scope.db, &scope.hash).await?;
+    }
 
     if payload.base_revision > space.revision {
         return with_cors(json_error(
@@ -479,15 +489,30 @@ async fn delta_response(
 }
 
 async fn read_space(db: &D1Database, hash: &str) -> Result<Option<SpaceRow>> {
-    let arg = D1Type::Text(hash);
+    let args = [
+        D1Type::Text(hash),
+        D1Type::Integer(ACTIVITY_REFRESH_SECONDS),
+    ];
     db.prepare(
-        "SELECT revision
+        "SELECT revision, last_active_at < unixepoch() - ?2 AS stale
          FROM sync_spaces
          WHERE sync_hash = ?1 AND active = 1",
     )
-    .bind_refs(&arg)?
+    .bind_refs(&args)?
     .first::<SpaceRow>(None)
     .await
+}
+
+/// Postpones the inactivity cleanup for a space that is only being read.
+/// Uploads refresh the timestamp themselves. Not charged to the write budget:
+/// it is one row per existing space per day at most.
+async fn mark_active(db: &D1Database, hash: &str) -> Result<()> {
+    let arg = D1Type::Text(hash);
+    db.prepare("UPDATE sync_spaces SET last_active_at = unixepoch() WHERE sync_hash = ?1")
+        .bind_refs(&arg)?
+        .run()
+        .await?;
+    Ok(())
 }
 
 // Builds (without executing) a read-only query counting how many of this
