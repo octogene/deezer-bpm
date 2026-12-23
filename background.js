@@ -292,9 +292,22 @@
     let revision = baseRevision;
     let capacityExceeded = false;
     const serverChanges = [];
+    const remoteIds = new Set();
 
     for (const chunk of chunkChanges(changes)) {
-      const result = await requestSyncChunk(code, revision, chunk, force);
+      // Advancing the revision also tells the server we have seen every remote
+      // edit up to it, so it would accept an upload over them. Hold back tracks
+      // an earlier chunk's delta already carried: reconcileSync reports those
+      // as conflicts.
+      const pending = force
+        ? chunk
+        : chunk.filter(({ trackId }) => !remoteIds.has(trackId));
+
+      const result = await requestSyncChunk(code, revision, pending, force);
+      for (const { trackId } of result.changes) {
+        remoteIds.add(String(trackId));
+      }
+
       revision = result.revision;
       capacityExceeded = capacityExceeded || result.capacityExceeded;
       serverChanges.push(...result.changes);
