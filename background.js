@@ -28,6 +28,8 @@
   // Must match MAX_CHANGES in worker/wrangler.toml -- the server rejects a
   // single request carrying more changes than this.
   const SYNC_MAX_CHANGES_PER_REQUEST = 500;
+  // Stays below the ~30s after which browsers may stop an idle background.
+  const SYNC_TIMEOUT_MS = 20_000;
 
   function nextSyncDelayMinutes() {
     const jitter = (Math.random() * 2 - 1) * SYNC_JITTER_MIN;
@@ -39,7 +41,14 @@
     if (DEBUG) console.log("[Deezer BPM][bg]", ...args);
   };
 
-  let operationQueue = Promise.resolve();
+  // Syncs run one at a time, and so do read-modify-write cycles on the
+  // overrides. The queues are separate so that an edit never waits for the
+  // network:
+  //
+  //   syncQueue:   [ upload/download ........ ][ merge ]
+  //   writeQueue:       [ edit ]  [ import ]   [ merge ]
+  const syncQueue = createQueue();
+  const writeQueue = createQueue();
 
   runtime.onInstalled.addListener(({ reason, previousVersion }) => {
     reconfigureAlarm();
@@ -224,6 +233,7 @@
           changes: cursor ? [] : changes,
           ...(cursor ? { cursor, throughRevision } : {}),
         }),
+        signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -425,6 +435,35 @@
       response.changes,
     );
 
+    return writeQueue(() =>
+      storeSyncResult({
+        mode,
+        code,
+        state,
+        requestLocal,
+        sentIds,
+        response,
+        serverBaseline,
+        appliedIds,
+      }),
+    );
+  }
+
+  // Merges a server response into storage. Runs in writeQueue so that no edit
+  // can land between reading the latest overrides and writing the result.
+  async function storeSyncResult({
+    mode,
+    code,
+    state,
+    requestLocal,
+    sentIds,
+    response,
+    serverBaseline,
+    appliedIds,
+  }) {
+    const force = mode === "lww";
+    const { baseline, previousConflicts } = state;
+
     const latestSettings = await readSettings();
     if ((latestSettings.code || "").trim() !== code) {
       throw new Error("sync code changed while synchronization was running");
@@ -478,7 +517,7 @@
     log("sync ok", {
       mode,
       revision: response.revision,
-      sent: changes.length,
+      sent: sentIds.size,
       received: response.changes.length,
       conflicts: conflictCount,
       capacityExceeded: response.capacityExceeded,
@@ -540,14 +579,19 @@
     return { ok: false, error: message, code: error?.code || "" };
   }
 
-  function enqueueOperation(callback) {
-    const operation = operationQueue.then(callback);
-    operationQueue = operation.catch(() => {});
-    return operation;
+  // Returns a function that runs callbacks strictly one after another.
+  function createQueue() {
+    let tail = Promise.resolve();
+
+    return (callback) => {
+      const operation = tail.then(callback);
+      tail = operation.catch(() => {});
+      return operation;
+    };
   }
 
   function syncNow(mode) {
-    return enqueueOperation(() => runSync(mode));
+    return syncQueue(() => runSync(mode));
   }
 
   async function setManualOverride(trackId, bpm) {
@@ -589,11 +633,9 @@
         .create({ url: `${SYNC_ENDPOINT}/activate` })
         .then(() => ({ ok: true }));
     } else if (msg.type === "set-manual-override") {
-      operation = enqueueOperation(() =>
-        setManualOverride(msg.trackId, msg.bpm),
-      );
+      operation = writeQueue(() => setManualOverride(msg.trackId, msg.bpm));
     } else if (msg.type === "import-manual-overrides") {
-      operation = enqueueOperation(() =>
+      operation = writeQueue(() =>
         importManualOverrides(msg.overrides, !!msg.replaceAll),
       );
     } else {
