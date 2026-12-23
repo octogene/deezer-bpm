@@ -26,6 +26,9 @@ pub(crate) struct Admission {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum AdmissionKind {
+    /// Finds out whether a sync code exists. Not counted as a request, so that
+    /// unknown codes cannot use up the daily allowance of real ones.
+    Lookup,
     Sync,
     Create,
     /// Records D1 rows that were actually read after the fact. Settlements never
@@ -72,7 +75,8 @@ impl DurableObject for SafetyBudget {
         }
 
         let settlement = admission.kind == AdmissionKind::Settlement;
-        let requests = budget.requests.saturating_add(u64::from(!settlement));
+        let counted = matches!(admission.kind, AdmissionKind::Sync | AdmissionKind::Create);
+        let requests = budget.requests.saturating_add(u64::from(counted));
         let creations = budget
             .creations
             .saturating_add(u64::from(admission.kind == AdmissionKind::Create));
