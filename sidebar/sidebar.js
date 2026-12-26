@@ -7,13 +7,14 @@
   const { songIdFromKey } = window.DeezerBpm.songs;
   const { tagsIdFromKey } = window.DeezerBpm.tags;
   const { openTagEditor } = window.DeezerBpm.tagEditor;
-  const { searchSongs } = window.DeezerBpm.search;
+  const { Scope, searchSongs } = window.DeezerBpm.search;
   const { createDetailsLoader } = window.DeezerBpm.details;
   const { showTrack } = window.DeezerBpm.tabs;
 
   const storage =
     typeof browser !== "undefined" ? browser.storage : chrome.storage;
 
+  const SCOPE_STORAGE_KEY = "dbpm:sidebar-scope";
   const MAX_RESULTS = 200;
   const RENDER_DELAY_MS = 100;
 
@@ -124,6 +125,7 @@
       text: els.text.value,
       bpm: els.bpm.value,
       tags: selectedTags,
+      scope: els.form.elements.scope.value,
     });
     const pending = loader.pending().length;
 
@@ -134,10 +136,19 @@
     renderRows((results ?? []).slice(0, MAX_RESULTS));
   }
 
+  // Tags found only on songs without a BPM would filter down to nothing.
+  function listTags() {
+    const names = new Set();
+    for (const [id, songTags] of tags) {
+      if (overrides.has(id) || songs.get(id)?.bpm) {
+        songTags.forEach((tag) => names.add(tag));
+      }
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }
+
   function renderTags() {
-    const names = [...new Set([...tags.values()].flat())].sort((a, b) =>
-      a.localeCompare(b),
-    );
+    const names = listTags();
     for (const tag of selectedTags) {
       if (!names.includes(tag)) {
         selectedTags.delete(tag);
@@ -194,14 +205,21 @@
       return "Enter a BPM like 120, 90-110, >100 or <=130.";
     }
     if (!results.length) {
-      return els.text.value || els.bpm.value || selectedTags.size
-        ? "No matching songs."
-        : "No songs yet. Turn on BPMs in a Deezer playlist to add some.";
+      return describeEmptyList();
     }
     if (results.length > MAX_RESULTS) {
       return `${countSongs(results.length)}, first ${MAX_RESULTS} shown`;
     }
     return countSongs(results.length);
+  }
+
+  function describeEmptyList() {
+    if (els.text.value || els.bpm.value || selectedTags.size) {
+      return "No matching songs.";
+    }
+    return els.form.elements.scope.value === Scope.MINE
+      ? "No songs yet. Tag a song or set its BPM to add it here."
+      : "No songs yet. Turn on BPMs in a Deezer playlist to add some.";
   }
 
   function createRow(song) {
@@ -212,7 +230,7 @@
     button.append(
       createCell("song-title", song.title),
       createCell("song-artist", song.artist),
-      createCell(bpmClass(song), song.bpm ?? "N/A"),
+      createCell(bpmClass(song), song.bpm),
     );
     if (song.tags.length) {
       button.append(createCell("song-tags", song.tags.join(", ")));
@@ -266,10 +284,7 @@
   }
 
   function bpmClass(song) {
-    if (song.manual) {
-      return "song-bpm song-bpm--manual";
-    }
-    return song.bpm === null ? "song-bpm song-bpm--unknown" : "song-bpm";
+    return song.manual ? "song-bpm song-bpm--manual" : "song-bpm";
   }
 
   async function openSong(trackId) {
@@ -280,6 +295,20 @@
     }
   }
 
+  function restoreScope() {
+    if (localStorage.getItem(SCOPE_STORAGE_KEY) === Scope.ALL) {
+      els.form.elements.scope.value = Scope.ALL;
+    }
+  }
+
+  function saveScope(event) {
+    if (event.target.name === "scope") {
+      localStorage.setItem(SCOPE_STORAGE_KEY, event.target.value);
+    }
+  }
+
+  restoreScope();
+  els.form.addEventListener("change", saveScope);
   els.form.addEventListener("submit", (event) => event.preventDefault());
   els.form.addEventListener("input", scheduleRender);
   storage.onChanged.addListener(onStorageChanged);

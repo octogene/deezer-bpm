@@ -3,6 +3,9 @@
 
   const { normalizeTrackKeyPart, parseBpmFilter } = window.DeezerBpm.utils;
 
+  // MINE: songs the user tagged or set the BPM of. ALL: every song seen.
+  const Scope = { MINE: "mine", ALL: "all" };
+
   function searchWords(text) {
     return normalizeTrackKeyPart(text).split(" ").filter(Boolean);
   }
@@ -16,13 +19,13 @@
   }
 
   /**
-   * Finds the songs matching every word of `text`, the BPM filter and every
+   * Finds the songs with a BPM matching every word of `text`, the BPM filter and every
    * selected tag.
    *
    * @param {Map<string, object>} songs Track id -> { title, artist, bpm }
    * @param {Map<string, number>} overrides Track id -> manual BPM
    * @param {Map<string, string[]>} tags Track id -> tags
-   * @param {{ text: string, bpm: string, tags: Set<string> }} query
+   * @param {{ text: string, bpm: string, tags: Set<string>, scope: string }} query
    * @returns {object[] | null} null when the BPM filter cannot be understood.
    */
   function searchSongs(songs, overrides, tags, query) {
@@ -43,11 +46,15 @@
 
       const manual = overrides.has(id);
       const bpm = manual ? overrides.get(id) : song.bpm;
-      if (hasBpmFilter && (bpm === null || !matchesBpm(bpm))) {
+      if (bpm === null || (hasBpmFilter && !matchesBpm(bpm))) {
         continue;
       }
 
       const songTags = tags.get(id) ?? [];
+      if (query.scope === Scope.MINE && !manual && !songTags.length) {
+        continue;
+      }
+
       if (![...query.tags].every((tag) => songTags.includes(tag))) {
         continue;
       }
@@ -72,5 +79,5 @@
     return results.sort(hasBpmFilter ? compareBpms : compareTitles);
   }
 
-  window.DeezerBpm.search = { searchSongs };
+  window.DeezerBpm.search = { Scope, searchSongs };
 })();

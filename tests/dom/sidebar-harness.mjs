@@ -39,12 +39,14 @@ export function createStorage(store) {
 /**
  * @param {object} options
  * @param {object} [options.store] Initial storage.local content.
+ * @param {"mine" | "all"} [options.scope] List shown; null for the default.
  * @param {(id: string) => object} [options.track] Deezer's answer for a track.
  * @param {object[]} [options.tabs] Open Deezer tabs.
  * @param {(tabId: number, message: object) => Promise<any>} [options.onMessage]
  */
 export async function openSidebar({
   store = {},
+  scope = "all",
   track = () => ({ error: { code: 800 } }),
   tabs = [],
   onMessage = async () => ({ ok: true }),
@@ -83,6 +85,9 @@ export async function openSidebar({
     requested.push(id);
     return Response.json(track(id));
   };
+  if (scope) {
+    window.localStorage.setItem("dbpm:sidebar-scope", scope);
+  }
   // jsdom has no Web Locks; a single page never has to wait for one.
   window.navigator.locks = { request: (name, callback) => callback() };
   // Collapses the pauses between requests.
@@ -114,6 +119,10 @@ export async function openSidebar({
     },
     click: async (index) => {
       window.document.querySelectorAll("#results .song")[index].click();
+      await settle();
+    },
+    pickScope: async (scope) => {
+      window.document.querySelector(`#scope [value="${scope}"]`).click();
       await settle();
     },
     tags: () =>

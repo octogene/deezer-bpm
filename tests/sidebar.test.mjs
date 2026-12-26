@@ -28,9 +28,50 @@ describe("search", () => {
       ["Aerodynamic", "Daft Punk", "99"],
       ["Around the World", "Daft Punk", "121"],
       ["Déjà Vu", "Beyoncé", "106"],
-      ["Interlude", "Someone", "N/A"],
     ]);
-    assert.equal(page.text("#count"), "4 songs");
+    assert.equal(page.text("#count"), "3 songs");
+  });
+
+  test("hides songs without a BPM, and their tags", async () => {
+    const page = await openSidebar({
+      store: { ...library(), "dbpm:tags:4": ["quiet"] },
+    });
+    assert.equal(page.rows().length, 3);
+    assert.deepEqual(page.tags(), []);
+
+    await page.window.chrome.storage.local.set({ [OVERRIDES_KEY]: { 4: 80 } });
+    await settle();
+
+    assert.ok(page.rows().some(([title]) => title === "Interlude"));
+    assert.deepEqual(page.tags(), ["quiet"]);
+  });
+
+  test("starts with the songs tagged or corrected by the user", async () => {
+    const page = await openSidebar({
+      scope: null,
+      store: {
+        ...library(),
+        [OVERRIDES_KEY]: { 3: 99 },
+        "dbpm:tags:1": ["chill"],
+      },
+    });
+    const titles = () => page.rows().map(([title]) => title);
+    assert.deepEqual(titles(), ["Aerodynamic", "Déjà Vu"]);
+
+    await page.pickScope("all");
+    assert.equal(titles().length, 3);
+
+    await page.pickScope("mine");
+    assert.equal(titles().length, 2);
+  });
+
+  test("remembers the chosen list", async () => {
+    const page = await openSidebar({ scope: null });
+    assert.match(page.text("#count"), /Tag a song/);
+
+    await page.pickScope("all");
+
+    assert.equal(page.window.localStorage.getItem("dbpm:sidebar-scope"), "all");
   });
 
   test("matches words in title and artist, ignoring case and accents", async () => {
@@ -135,7 +176,7 @@ describe("tags", () => {
 
     await page.clickTag("chill");
     await page.clickTag("running");
-    assert.equal(page.rows().length, 4);
+    assert.equal(page.rows().length, 3);
   });
 
   test("finds tags from the text field", async () => {
@@ -165,7 +206,7 @@ describe("tags", () => {
     await settle();
 
     assert.deepEqual(page.tags(), ["running"]);
-    assert.equal(page.rows().length, 4);
+    assert.equal(page.rows().length, 3);
   });
 
   test("clearing the field removes the stored key", async () => {
@@ -202,7 +243,7 @@ describe("tags", () => {
 
     input.blur();
     await settle();
-    assert.equal(page.rows().length, 5);
+    assert.equal(page.rows().length, 4);
   });
 
   test("keeps the text when saving fails", async () => {

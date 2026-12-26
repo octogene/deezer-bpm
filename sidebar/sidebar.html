@@ -8,6 +8,16 @@
   </head>
   <body>
     <form id="search" role="search">
+      <div id="scope" role="radiogroup" aria-label="Songs to list">
+        <label title="Songs you tagged or set the BPM of">
+          <input type="radio" name="scope" value="mine" checked />
+          <span>My songs</span>
+        </label>
+        <label title="Every song shown on Deezer while the extension was on">
+          <input type="radio" name="scope" value="all" />
+          <span>All seen</span>
+        </label>
+      </div>
       <input
         type="search"
         id="search-text"

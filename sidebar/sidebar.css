@@ -37,6 +37,43 @@ body {
   border-color: var(--purple);
 }
 
+#scope {
+  display: flex;
+  flex-basis: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+#scope label {
+  flex: 1;
+  cursor: pointer;
+}
+
+/* Still focusable, so that the arrow keys switch lists. */
+#scope input {
+  position: absolute;
+  opacity: 0;
+}
+
+#scope span {
+  display: block;
+  padding: 5px 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+#scope input:checked + span {
+  background: var(--surface);
+  color: var(--purple-lt);
+  font-weight: 700;
+}
+
+#scope input:focus-visible + span {
+  outline: 2px solid var(--purple);
+  outline-offset: -2px;
+}
+
 #search-text {
   flex: 1;
 }
@@ -109,11 +146,6 @@ body {
 
 .song-bpm--manual {
   color: var(--green);
-}
-
-.song-bpm--unknown {
-  color: var(--muted);
-  font-weight: 400;
 }
 
 .song-tags {
