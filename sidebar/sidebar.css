@@ -12,7 +12,7 @@
   --muted: #a19fa4;
   --purple-lt: color-mix(in srgb, var(--purple) 60%, var(--text));
   --green: color-mix(in srgb, #1db954 70%, var(--text));
-  --selected: color-mix(in srgb, var(--purple) 15%, var(--bg));
+  --selected: color-mix(in srgb, var(--purple) 20%, var(--bg));
 }
 
 body {
@@ -194,8 +194,8 @@ body {
 
 #tags .tag[aria-pressed="true"] {
   border-color: var(--purple);
-  background: var(--purple);
-  color: #fff;
+  background: var(--selected);
+  color: var(--purple-lt);
 }
 
 #results .edit-tags {

@@ -4,7 +4,7 @@
   window.DeezerBpm = window.DeezerBpm || {};
 
   // Shares Deezer's current colors with the sidebar, a separate page that does
-  // not see them. They depend on the theme chosen in Deezer.
+  // not see them. They depend on the theme and accent color chosen in Deezer.
   //
   //   "dbpm:theme" -> { scheme: "dark", colors: { "--bg": "#000000", ... } }
 
@@ -12,6 +12,8 @@
 
   const storage =
     typeof browser !== "undefined" ? browser.storage : chrome.storage;
+
+  const CHECK_INTERVAL_MS = 1000;
 
   // Sidebar variable -> Deezer variable, the same ones as in styles.css.
   const COLORS = {
@@ -58,14 +60,11 @@
     }
   }
 
-  function initTheme() {
+  // Deezer applies the user's accent color some time after loading, and nothing
+  // on the page tells when. Reading a few colors is cheap, so keep checking.
+  function initTheme({ intervalMs = CHECK_INTERVAL_MS } = {}) {
     saveTheme();
-    // Deezer's stylesheets may still be loading.
-    window.addEventListener("load", saveTheme);
-    new MutationObserver(saveTheme).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme", "class"],
-    });
+    setInterval(saveTheme, intervalMs);
   }
 
   window.DeezerBpm.theme = { initTheme };
