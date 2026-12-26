@@ -6,20 +6,44 @@
   const DEEZER_URL = "https://www.deezer.com";
   const OPEN_TRACK_MESSAGE = "open-track";
 
-  // The tab playing music comes first, then the one the user is looking at.
-  async function findDeezerTab() {
+  async function listDeezerTabs() {
     const [candidates, currentWindow] = await Promise.all([
       tabs.query({ url: `${DEEZER_URL}/*` }),
       windows.getCurrent(),
     ]);
 
-    return (
-      candidates.find((tab) => tab.audible) ??
-      candidates.find(
+    return {
+      candidates,
+      playing: candidates.find((tab) => tab.audible),
+      visible: candidates.find(
         (tab) => tab.active && tab.windowId === currentWindow.id,
-      ) ??
-      candidates[0]
-    );
+      ),
+    };
+  }
+
+  // The tab playing music comes first, then the one the user is looking at.
+  async function findDeezerTab() {
+    const { candidates, playing, visible } = await listDeezerTabs();
+    return playing ?? visible ?? candidates[0];
+  }
+
+  /**
+   * Calls back with the address of the Deezer page the user is looking at, now
+   * and whenever it changes. Undefined when Deezer is not open.
+   */
+  function watchDeezerPage(callback) {
+    async function report() {
+      const { candidates, playing, visible } = await listDeezerTabs();
+      callback((visible ?? playing ?? candidates[0])?.url);
+    }
+
+    tabs.onUpdated.addListener((tabId, changes) => {
+      if (changes.url) {
+        report();
+      }
+    });
+    tabs.onActivated.addListener(report);
+    return report();
   }
 
   /** Shows a track in the Deezer tab, without interrupting the music. */
@@ -43,5 +67,5 @@
     await windows.update(tab.windowId, { focused: true });
   }
 
-  window.DeezerBpm.tabs = { showTrack };
+  window.DeezerBpm.tabs = { showTrack, watchDeezerPage };
 })();

@@ -3,12 +3,12 @@
 
   window.DeezerBpm = window.DeezerBpm || {};
 
-  // Title, artist and BPM of every song the extension has come across, so the
-  // sidebar can list and search them. Shared by the content scripts, which add
-  // songs as they are seen, and the sidebar.
+  // Title, artist and BPM of the songs the user tagged or set the BPM of, so
+  // the sidebar can list them. Other songs are not stored: that would grow with
+  // every playlist opened.
   //
-  // Each song has its own storage key: Deezer tabs and sidebars all write here,
-  // and a single shared object would let one overwrite another's additions.
+  // Each song has its own storage key, so that sidebars open in two windows
+  // cannot overwrite each other's additions.
   //
   //   "dbpm:song:3135556" -> { title: "...", artist: "...", bpm: 123 }
 
@@ -45,9 +45,18 @@
     }
   }
 
+  async function removeSongs(trackIds) {
+    try {
+      await storage.local.remove(trackIds.map(songKey));
+    } catch (error) {
+      console.warn("[Deezer BPM] Could not remove song details:", error);
+    }
+  }
+
   window.DeezerBpm.songs = {
     songIdFromKey,
     toSong,
     saveSong,
+    removeSongs,
   };
 })();

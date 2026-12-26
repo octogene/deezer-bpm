@@ -59,7 +59,7 @@ A browser extension for Firefox and Chrome that displays the BPM of songs on [De
    - Matching tracks are highlighted and automatically checked in the playlist
 5. To tag the playing song, click **#** next to the BPM badge and enter tags separated by commas
 6. To search your songs, open the extension popup and click **Open sidebar**
-   - **My songs** lists those you tagged or set the BPM of, **All seen** every song seen so far; songs without a BPM are left out
+   - **My songs** lists those you tagged or set the BPM of, **This playlist** those of the playlist or album open in Deezer; songs without a BPM are left out
    - Search by title, artist, tag or BPM, using the same expressions
    - Click **#** next to a song to edit its tags, and the tags at the top to filter by them
    - Click a song to open it in the Deezer tab without interrupting the music

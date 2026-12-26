@@ -27,10 +27,13 @@ export function createStorage(store) {
         }
         notify(changes);
       },
-      remove: async (key) => {
-        const oldValue = store[key];
-        delete store[key];
-        notify({ [key]: { oldValue } });
+      remove: async (keys) => {
+        const changes = {};
+        for (const key of [keys].flat()) {
+          changes[key] = { oldValue: store[key] };
+          delete store[key];
+        }
+        notify(changes);
       },
     },
   };
@@ -39,14 +42,17 @@ export function createStorage(store) {
 /**
  * @param {object} options
  * @param {object} [options.store] Initial storage.local content.
- * @param {"mine" | "all"} [options.scope] List shown; null for the default.
+ * @param {"mine" | "playlist"} [options.scope] List shown; null for the default.
+ * @param {Record<string, object>} [options.lists] Deezer's answers for track
+ *   lists, by API path such as "playlist/5/tracks".
  * @param {(id: string) => object} [options.track] Deezer's answer for a track.
  * @param {object[]} [options.tabs] Open Deezer tabs.
  * @param {(tabId: number, message: object) => Promise<any>} [options.onMessage]
  */
 export async function openSidebar({
   store = {},
-  scope = "all",
+  scope = null,
+  lists = {},
   track = () => ({ error: { code: 800 } }),
   tabs = [],
   onMessage = async () => ({ ok: true }),
@@ -57,6 +63,7 @@ export async function openSidebar({
   });
   const { window } = dom;
   const calls = [];
+  const tabListeners = [];
   const requested = [];
   const record =
     (name) =>
@@ -72,6 +79,8 @@ export async function openSidebar({
         calls.push(structuredClone(["sendMessage", tabId, message]));
         return onMessage(tabId, message);
       },
+      onUpdated: { addListener: (listener) => tabListeners.push(listener) },
+      onActivated: { addListener: () => {} },
       update: record("update"),
       create: record("create"),
     },
@@ -81,7 +90,11 @@ export async function openSidebar({
     },
   };
   window.fetch = async (url) => {
-    const id = url.split("/").pop();
+    const path = new URL(url).pathname.slice(1);
+    if (path in lists) {
+      return Response.json(lists[path]);
+    }
+    const id = path.split("/").pop();
     requested.push(id);
     return Response.json(track(id));
   };
@@ -119,6 +132,13 @@ export async function openSidebar({
     },
     click: async (index) => {
       window.document.querySelectorAll("#results .song")[index].click();
+      await settle();
+    },
+    visit: async (url) => {
+      tabs[0].url = url;
+      for (const listener of tabListeners) {
+        listener(tabs[0].id, { url }, tabs[0]);
+      }
       await settle();
     },
     pickScope: async (scope) => {

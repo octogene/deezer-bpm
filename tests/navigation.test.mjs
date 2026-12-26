@@ -59,21 +59,3 @@ test("does nothing when the track is already open", async () => {
   assert.equal(window.location.pathname, "/en/track/42");
   assert.deepEqual(loaded, []);
 });
-
-test("saves title and artist when a BPM is fetched", async () => {
-  const { window, DeezerBpm } = boot();
-  const saved = [];
-  window.chrome.storage.local.set = async (values) => saved.push(values);
-  const answers = [
-    { id: 1, title: "Song", artist: { name: "Artist" }, bpm: 120.6 },
-    { error: { code: 4 } },
-  ];
-  window.fetch = async () => Response.json(answers.shift());
-
-  assert.equal(await DeezerBpm.api.fetchBpmCached("1"), 121);
-  await DeezerBpm.api.fetchBpmCached("2");
-
-  assert.deepEqual(JSON.parse(JSON.stringify(saved)), [
-    { "dbpm:song:1": { title: "Song", artist: "Artist", bpm: 121 } },
-  ]);
-});

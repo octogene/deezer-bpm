@@ -4,15 +4,20 @@
   const { BPM_CACHE_STORAGE_KEY, MANUAL_BPM_STORAGE_KEY } =
     window.DeezerBpm.constants;
   const { parseManualOverrides } = window.DeezerBpm.manualBpm;
-  const { songIdFromKey } = window.DeezerBpm.songs;
+  const { songIdFromKey, saveSong, removeSongs } = window.DeezerBpm.songs;
   const { tagsIdFromKey } = window.DeezerBpm.tags;
   const { openTagEditor } = window.DeezerBpm.tagEditor;
-  const { Scope, searchSongs } = window.DeezerBpm.search;
+  const { searchSongs } = window.DeezerBpm.search;
+  const { trackListPath, fetchTrackList } = window.DeezerBpm.deezer;
   const { createDetailsLoader } = window.DeezerBpm.details;
-  const { showTrack } = window.DeezerBpm.tabs;
+  const { showTrack, watchDeezerPage } = window.DeezerBpm.tabs;
 
   const storage =
     typeof browser !== "undefined" ? browser.storage : chrome.storage;
+
+  // MINE: songs the user tagged or set the BPM of, kept in storage.
+  // PLAYLIST: songs of the list open in Deezer, only kept in memory.
+  const Scope = { MINE: "mine", PLAYLIST: "playlist" };
 
   const SCOPE_STORAGE_KEY = "dbpm:sidebar-scope";
   const MAX_RESULTS = 200;
@@ -32,18 +37,108 @@
   const tags = new Map();
   const selectedTags = new Set();
   let overrides = new Map();
-  let cachedIds = [];
+  // Track id -> BPM, or null if Deezer has none.
+  const knownBpms = new Map();
+  let playlist = new Map();
+  let playlistPath = null;
+  let playlistNote = "Open a playlist or album in Deezer to list its songs.";
   let renderTimer = null;
   let shownRows = "";
   let shownTags = "";
   let editing = false;
 
-  const loader = createDetailsLoader(() => {
-    const ids = new Set([...overrides.keys(), ...tags.keys(), ...cachedIds]);
-    return [...ids].filter((id) => !songs.has(id));
-  });
+  const loader = createDetailsLoader(listMissing, onSongLoaded);
 
   // ── Data ──────────────────────────────────────────────────────────────────
+
+  function isMine(id) {
+    return overrides.has(id) || tags.has(id);
+  }
+
+  function getScope() {
+    return els.form.elements.scope.value;
+  }
+
+  function listMissing() {
+    const mine = new Set([...overrides.keys(), ...tags.keys()]);
+    const missing = [...mine].filter((id) => !songs.has(id));
+    if (getScope() === Scope.MINE) {
+      return missing;
+    }
+
+    const unknown = [...playlist.keys()].filter(
+      (id) => !isMine(id) && !knownBpms.has(id),
+    );
+    return [...missing, ...unknown];
+  }
+
+  function onSongLoaded(id, song) {
+    // A track Deezer no longer has may still have a BPM from earlier.
+    if (song.bpm !== null || !knownBpms.has(id)) {
+      knownBpms.set(id, song.bpm);
+    }
+    if (isMine(id)) {
+      songs.set(id, song);
+      saveSong(id, song);
+    }
+    scheduleRender();
+  }
+
+  // Songs without tags or a manual BPM anymore, and those stored by versions
+  // that kept every song seen.
+  function forgetOthers() {
+    const others = [...songs.keys()].filter((id) => !isMine(id));
+    if (!others.length) {
+      return;
+    }
+
+    others.forEach((id) => songs.delete(id));
+    removeSongs(others);
+  }
+
+  function addKnownBpms(bpms) {
+    for (const [id, bpm] of Object.entries(bpms ?? {})) {
+      knownBpms.set(id, bpm);
+    }
+  }
+
+  function listSongs() {
+    if (getScope() === Scope.MINE) {
+      return songs;
+    }
+
+    const listed = new Map();
+    for (const [id, song] of playlist) {
+      const bpm = songs.get(id)?.bpm ?? knownBpms.get(id) ?? null;
+      listed.set(id, { ...song, bpm });
+    }
+    return listed;
+  }
+
+  // Other pages, such as that of a song just clicked, leave the list as is.
+  async function onPageChanged(url) {
+    const path = url ? trackListPath(url) : null;
+    if (path === null || path === playlistPath) {
+      return;
+    }
+
+    playlistPath = path;
+    playlist = new Map();
+    playlistNote = "Loading the playlist…";
+    scheduleRender();
+
+    const tracks = await fetchTrackList(path);
+    if (path !== playlistPath) {
+      return;
+    }
+
+    playlist = tracks ?? playlist;
+    playlistNote = tracks
+      ? "No songs with a BPM here."
+      : "Deezer does not share this playlist. It may be private.";
+    scheduleRender();
+    loader.start();
+  }
 
   async function load() {
     const stored = await storage.local.get(null);
@@ -53,7 +148,8 @@
       updateTags(key, value);
     }
     overrides = parseManualOverrides(stored[MANUAL_BPM_STORAGE_KEY]);
-    cachedIds = Object.keys(stored[BPM_CACHE_STORAGE_KEY] ?? {});
+    addKnownBpms(stored[BPM_CACHE_STORAGE_KEY]);
+    forgetOthers();
 
     render();
     loader.start();
@@ -61,8 +157,14 @@
 
   function addSong(key, song) {
     const id = songIdFromKey(key);
-    if (id !== null && song) {
+    if (id === null) {
+      return;
+    }
+
+    if (song) {
       songs.set(id, song);
+    } else {
+      songs.delete(id);
     }
   }
 
@@ -89,19 +191,15 @@
       updateTags(key, newValue);
     }
 
-    // An import or an online sync can bring in songs never seen here.
     if (changes[MANUAL_BPM_STORAGE_KEY]) {
       overrides = parseManualOverrides(
         changes[MANUAL_BPM_STORAGE_KEY].newValue,
       );
-      loader.start();
     }
+    addKnownBpms(changes[BPM_CACHE_STORAGE_KEY]?.newValue);
 
-    // So can tagging a song whose BPM was cached before titles were stored.
-    if (Object.keys(changes).some((key) => tagsIdFromKey(key) !== null)) {
-      loader.start();
-    }
-
+    forgetOthers();
+    loader.start();
     scheduleRender();
   }
 
@@ -119,36 +217,34 @@
   }
 
   function render() {
-    renderTags();
+    const listed = listSongs();
+    renderTags(listed);
 
-    const results = searchSongs(songs, overrides, tags, {
+    const results = searchSongs(listed, overrides, tags, {
       text: els.text.value,
       bpm: els.bpm.value,
       tags: selectedTags,
-      scope: els.form.elements.scope.value,
     });
     const pending = loader.pending().length;
 
     els.count.textContent = describeResults(results);
-    els.progress.textContent = pending
-      ? `Loading details of ${countSongs(pending)}…`
-      : "";
+    els.progress.textContent = pending ? `Loading ${countSongs(pending)}…` : "";
     renderRows((results ?? []).slice(0, MAX_RESULTS));
   }
 
   // Tags found only on songs without a BPM would filter down to nothing.
-  function listTags() {
+  function listTags(listed) {
     const names = new Set();
-    for (const [id, songTags] of tags) {
-      if (overrides.has(id) || songs.get(id)?.bpm) {
-        songTags.forEach((tag) => names.add(tag));
+    for (const [id, song] of listed) {
+      if (overrides.has(id) || song.bpm) {
+        tags.get(id)?.forEach((tag) => names.add(tag));
       }
     }
     return [...names].sort((a, b) => a.localeCompare(b));
   }
 
-  function renderTags() {
-    const names = listTags();
+  function renderTags(listed) {
+    const names = listTags(listed);
     for (const tag of selectedTags) {
       if (!names.includes(tag)) {
         selectedTags.delete(tag);
@@ -217,9 +313,12 @@
     if (els.text.value || els.bpm.value || selectedTags.size) {
       return "No matching songs.";
     }
-    return els.form.elements.scope.value === Scope.MINE
-      ? "No songs yet. Tag a song or set its BPM to add it here."
-      : "No songs yet. Turn on BPMs in a Deezer playlist to add some.";
+    if (getScope() === Scope.MINE) {
+      return "No songs yet. Tag a song or set its BPM to add it here.";
+    }
+    return playlist.size && loader.pending().length
+      ? "Looking for songs with a BPM…"
+      : playlistNote;
   }
 
   function createRow(song) {
@@ -296,14 +395,15 @@
   }
 
   function restoreScope() {
-    if (localStorage.getItem(SCOPE_STORAGE_KEY) === Scope.ALL) {
-      els.form.elements.scope.value = Scope.ALL;
+    if (localStorage.getItem(SCOPE_STORAGE_KEY) === Scope.PLAYLIST) {
+      els.form.elements.scope.value = Scope.PLAYLIST;
     }
   }
 
   function saveScope(event) {
     if (event.target.name === "scope") {
       localStorage.setItem(SCOPE_STORAGE_KEY, event.target.value);
+      loader.start();
     }
   }
 
@@ -313,7 +413,9 @@
   els.form.addEventListener("input", scheduleRender);
   storage.onChanged.addListener(onStorageChanged);
 
-  load().catch((error) => {
-    els.count.textContent = `Could not read saved songs: ${error.message}`;
-  });
+  load()
+    .then(() => watchDeezerPage(onPageChanged))
+    .catch((error) => {
+      els.count.textContent = `Could not read saved songs: ${error.message}`;
+    });
 })();

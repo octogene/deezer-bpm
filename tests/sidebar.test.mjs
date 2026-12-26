@@ -9,20 +9,39 @@ function song(title, artist, bpm) {
   return { title, artist, bpm };
 }
 
-function library() {
+const LIBRARY = {
+  1: song("Déjà Vu", "Beyoncé", 106),
+  2: song("Around the World", "Daft Punk", 121),
+  3: song("Aerodynamic", "Daft Punk", 123),
+  4: song("Interlude", "Someone", null),
+};
+
+const PLAYLIST_URL = "https://www.deezer.com/en/playlist/5";
+
+function trackList(songs) {
   return {
-    "dbpm:song:1": song("Déjà Vu", "Beyoncé", 106),
-    "dbpm:song:2": song("Around the World", "Daft Punk", 121),
-    "dbpm:song:3": song("Aerodynamic", "Daft Punk", 123),
-    "dbpm:song:4": song("Interlude", "Someone", null),
+    data: Object.entries(songs).map(([id, { title, artist }]) => ({
+      id: Number(id),
+      title,
+      artist: { name: artist },
+    })),
   };
+}
+
+/** Opens the sidebar on a playlist of `songs` whose BPMs are all cached. */
+function openPlaylist(songs = LIBRARY, store = {}) {
+  const bpms = Object.entries(songs).map(([id, { bpm }]) => [id, bpm]);
+  return openSidebar({
+    scope: "playlist",
+    tabs: [{ id: 10, windowId: 1, active: true, url: PLAYLIST_URL }],
+    lists: { "playlist/5/tracks": trackList(songs) },
+    store: { [BPM_CACHE_KEY]: Object.fromEntries(bpms), ...store },
+  });
 }
 
 describe("search", () => {
   test("lists every known song by title, preferring manual BPMs", async () => {
-    const page = await openSidebar({
-      store: { ...library(), [OVERRIDES_KEY]: { 3: 99 } },
-    });
+    const page = await openPlaylist(LIBRARY, { [OVERRIDES_KEY]: { 3: 99 } });
 
     assert.deepEqual(page.rows(), [
       ["Aerodynamic", "Daft Punk", "99"],
@@ -33,9 +52,7 @@ describe("search", () => {
   });
 
   test("hides songs without a BPM, and their tags", async () => {
-    const page = await openSidebar({
-      store: { ...library(), "dbpm:tags:4": ["quiet"] },
-    });
+    const page = await openPlaylist(LIBRARY, { "dbpm:tags:4": ["quiet"] });
     assert.equal(page.rows().length, 3);
     assert.deepEqual(page.tags(), []);
 
@@ -48,34 +65,34 @@ describe("search", () => {
 
   test("starts with the songs tagged or corrected by the user", async () => {
     const page = await openSidebar({
-      scope: null,
       store: {
-        ...library(),
+        "dbpm:song:1": LIBRARY[1],
+        "dbpm:song:3": LIBRARY[3],
         [OVERRIDES_KEY]: { 3: 99 },
         "dbpm:tags:1": ["chill"],
       },
     });
-    const titles = () => page.rows().map(([title]) => title);
-    assert.deepEqual(titles(), ["Aerodynamic", "Déjà Vu"]);
 
-    await page.pickScope("all");
-    assert.equal(titles().length, 3);
-
-    await page.pickScope("mine");
-    assert.equal(titles().length, 2);
+    assert.deepEqual(
+      page.rows().map(([title]) => title),
+      ["Aerodynamic", "Déjà Vu"],
+    );
   });
 
   test("remembers the chosen list", async () => {
-    const page = await openSidebar({ scope: null });
+    const page = await openSidebar();
     assert.match(page.text("#count"), /Tag a song/);
 
-    await page.pickScope("all");
+    await page.pickScope("playlist");
 
-    assert.equal(page.window.localStorage.getItem("dbpm:sidebar-scope"), "all");
+    assert.equal(
+      page.window.localStorage.getItem("dbpm:sidebar-scope"),
+      "playlist",
+    );
   });
 
   test("matches words in title and artist, ignoring case and accents", async () => {
-    const page = await openSidebar({ store: library() });
+    const page = await openPlaylist();
 
     await page.type("#search-text", "beyonce DEJA");
     assert.deepEqual(page.rows(), [["Déjà Vu", "Beyoncé", "106"]]);
@@ -85,7 +102,7 @@ describe("search", () => {
   });
 
   test("filters by BPM range and sorts by BPM", async () => {
-    const page = await openSidebar({ store: library() });
+    const page = await openPlaylist();
 
     await page.type("#search-bpm", "100-122");
 
@@ -96,7 +113,7 @@ describe("search", () => {
   });
 
   test("explains an unusable BPM filter instead of ignoring it", async () => {
-    const page = await openSidebar({ store: library() });
+    const page = await openPlaylist();
 
     await page.type("#search-bpm", "fast");
 
@@ -105,28 +122,26 @@ describe("search", () => {
   });
 
   test("caps the list and says so", async () => {
-    const store = {};
+    const songs = {};
     for (let id = 1; id <= 250; id++) {
-      store[`dbpm:song:${id}`] = song(`Song ${id}`, "Artist", 100);
+      songs[id] = song(`Song ${id}`, "Artist", 100);
     }
 
-    const page = await openSidebar({ store });
+    const page = await openPlaylist(songs);
 
     assert.equal(page.rows().length, 200);
     assert.equal(page.text("#count"), "250 songs, first 200 shown");
   });
 
   test("shows titles as text, never as markup", async () => {
-    const page = await openSidebar({
-      store: { "dbpm:song:1": song("<img src=x>", "A", 100) },
-    });
+    const page = await openPlaylist({ 1: song("<img src=x>", "A", 100) });
 
     assert.equal(page.rows()[0][0], "<img src=x>");
     assert.equal(page.document.querySelector("#results img"), null);
   });
 
   test("keeps rows in place when an update does not affect them", async () => {
-    const page = await openSidebar({ store: library() });
+    const page = await openPlaylist();
     await page.type("#search-text", "daft");
     const row = page.document.querySelector("#results button");
     row.focus();
@@ -161,7 +176,7 @@ describe("tags", () => {
   const titles = (page) => page.rows().map(([title]) => title);
 
   test("filters by every selected tag, along with the BPM", async () => {
-    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    const page = await openPlaylist(LIBRARY, TAGS);
     assert.deepEqual(page.tags(), ["chill", "running"]);
 
     await page.clickTag("running");
@@ -180,7 +195,7 @@ describe("tags", () => {
   });
 
   test("finds tags from the text field", async () => {
-    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    const page = await openPlaylist(LIBRARY, TAGS);
 
     await page.type("#search-text", "daft chill");
 
@@ -188,7 +203,7 @@ describe("tags", () => {
   });
 
   test("adds tags to a song and cleans them up", async () => {
-    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    const page = await openPlaylist(LIBRARY, TAGS);
 
     await page.editTags(0, " #Late  Night, RUNNING,, F# #new");
 
@@ -199,7 +214,7 @@ describe("tags", () => {
   });
 
   test("forgets a removed tag and its filter", async () => {
-    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    const page = await openPlaylist(LIBRARY, TAGS);
     await page.clickTag("chill");
 
     await page.window.chrome.storage.local.remove("dbpm:tags:2");
@@ -210,7 +225,7 @@ describe("tags", () => {
   });
 
   test("clearing the field removes the stored key", async () => {
-    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    const page = await openPlaylist(LIBRARY, TAGS);
     page.document.querySelector(".edit-tags").click();
     const input = page.document.querySelector(".tag-input");
 
@@ -222,7 +237,7 @@ describe("tags", () => {
   });
 
   test("Escape cancels", async () => {
-    const page = await openSidebar({ store: library() });
+    const page = await openPlaylist();
 
     await page.editTags(0, "oops", "Escape");
 
@@ -231,13 +246,11 @@ describe("tags", () => {
   });
 
   test("updates do not interrupt editing", async () => {
-    const page = await openSidebar({ store: library() });
+    const page = await openPlaylist();
     page.document.querySelector(".edit-tags").click();
     const input = page.document.querySelector(".tag-input");
 
-    await page.window.chrome.storage.local.set({
-      "dbpm:song:7": song("A new song", "Artist", 100),
-    });
+    await page.window.chrome.storage.local.set({ [OVERRIDES_KEY]: { 4: 80 } });
     await settle();
     assert.equal(page.document.activeElement, input);
 
@@ -247,7 +260,7 @@ describe("tags", () => {
   });
 
   test("keeps the text when saving fails", async () => {
-    const page = await openSidebar({ store: library() });
+    const page = await openPlaylist();
     page.window.chrome.storage.local.set = async () => {
       throw new Error("Quota exceeded");
     };
@@ -272,34 +285,55 @@ describe("tags", () => {
 });
 
 describe("song details", () => {
-  test("fetches missing details once, manual BPMs first", async () => {
+  const answer = (id) => ({
+    id: Number(id),
+    title: `Track ${id}`,
+    artist: { name: "Artist" },
+    bpm: 110.4,
+  });
+
+  test("stores only the user's songs, manual BPMs first", async () => {
     const page = await openSidebar({
       store: {
-        "dbpm:song:1": song("Known", "Artist", 100),
-        [BPM_CACHE_KEY]: { 1: 100, 2: 110 },
+        "dbpm:song:1": song("Only browsed", "Artist", 100),
+        [BPM_CACHE_KEY]: { 1: 100, 3: 110 },
         [OVERRIDES_KEY]: { 9: 90 },
+        "dbpm:tags:2": ["chill"],
       },
-      track: (id) => ({
-        id: Number(id),
-        title: `Track ${id}`,
-        artist: { name: "Artist" },
-        bpm: 110.4,
-      }),
+      track: answer,
     });
 
     assert.deepEqual(page.requested, ["9", "2"]);
     assert.deepEqual(page.store["dbpm:song:2"], song("Track 2", "Artist", 110));
+    assert.equal("dbpm:song:1" in page.store, false);
     assert.deepEqual(
       page.rows().map(([title]) => title),
-      ["Known", "Track 2", "Track 9"],
+      ["Track 2", "Track 9"],
     );
     assert.equal(page.text("#progress"), "");
+  });
+
+  test("forgets a song that lost its last tag, until retagged", async () => {
+    const page = await openSidebar({
+      store: { "dbpm:tags:2": ["chill"] },
+      track: answer,
+    });
+    const { local } = page.window.chrome.storage;
+
+    await local.remove("dbpm:tags:2");
+    await settle();
+    assert.equal("dbpm:song:2" in page.store, false);
+    assert.deepEqual(page.rows(), []);
+
+    await local.set({ "dbpm:tags:2": ["running"] });
+    await settle();
+    assert.deepEqual(page.rows(), [["Track 2", "Artist", "110", "running"]]);
   });
 
   test("retries after a quota error", async () => {
     let attempts = 0;
     const page = await openSidebar({
-      store: { [BPM_CACHE_KEY]: { 5: 100 } },
+      store: { [OVERRIDES_KEY]: { 5: 100 } },
       track: () => {
         attempts += 1;
         return attempts === 1
@@ -312,7 +346,7 @@ describe("song details", () => {
   });
 
   test("remembers and hides tracks Deezer no longer has", async () => {
-    const page = await openSidebar({ store: { [BPM_CACHE_KEY]: { 5: 100 } } });
+    const page = await openSidebar({ store: { [OVERRIDES_KEY]: { 5: 100 } } });
     assert.deepEqual(page.rows(), []);
 
     const reopened = await openSidebar({ store: page.store });
@@ -331,9 +365,62 @@ describe("song details", () => {
   });
 });
 
+describe("this playlist", () => {
+  const titles = (page) => page.rows().map(([title]) => title);
+
+  test("fetches missing BPMs without storing the songs", async () => {
+    const page = await openPlaylist(LIBRARY, { [BPM_CACHE_KEY]: { 1: 106 } });
+
+    assert.deepEqual(page.requested, ["2", "3", "4"]);
+    assert.deepEqual(
+      Object.keys(page.store).filter((key) => key.startsWith("dbpm:")),
+      [],
+    );
+  });
+
+  test("follows the page, and stays on the list on other pages", async () => {
+    const page = await openSidebar({
+      scope: "playlist",
+      tabs: [{ id: 10, windowId: 1, active: true, url: PLAYLIST_URL }],
+      store: { [BPM_CACHE_KEY]: { 1: 100, 2: 100, 3: 100 } },
+      lists: {
+        "playlist/5/tracks": {
+          ...trackList({ 1: song("First", "A") }),
+          next: "https://api.deezer.com/playlist/5/more",
+        },
+        "playlist/5/more": trackList({ 2: song("Second", "A") }),
+        "album/6/tracks": trackList({ 3: song("Third", "A") }),
+      },
+    });
+    assert.deepEqual(titles(page), ["First", "Second"]);
+
+    await page.visit("https://www.deezer.com/fr/album/6");
+    assert.deepEqual(titles(page), ["Third"]);
+
+    // Where a click on a song leads.
+    await page.visit("https://www.deezer.com/track/3");
+    assert.deepEqual(titles(page), ["Third"]);
+  });
+
+  test("explains why there is no list", async () => {
+    const page = await openSidebar({
+      scope: "playlist",
+      tabs: [{ id: 10, windowId: 1, url: "https://www.deezer.com/en/" }],
+      lists: { "playlist/5/tracks": { error: { code: 800 } } },
+    });
+    assert.match(page.text("#count"), /Open a playlist/);
+
+    await page.visit(PLAYLIST_URL);
+    assert.match(page.text("#count"), /private/);
+  });
+});
+
 describe("opening a song", () => {
   const OPEN = { type: "open-track", trackId: "2" };
-  const store = { "dbpm:song:2": song("Song", "Artist", 100) };
+  const store = {
+    "dbpm:song:2": song("Song", "Artist", 100),
+    "dbpm:tags:2": ["chill"],
+  };
   const URL_2 = "https://www.deezer.com/track/2";
 
   test("navigates inside the tab that is playing", async () => {

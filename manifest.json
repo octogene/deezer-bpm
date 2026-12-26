@@ -49,7 +49,6 @@
         "content/manual-bpm.js",
         "content/utils.js",
         "content/cache.js",
-        "content/songs.js",
         "content/api.js",
         "content/resolver.js",
         "content/tags.js",
