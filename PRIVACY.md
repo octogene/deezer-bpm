@@ -29,7 +29,8 @@ storage (`storage.local`). This never leaves your device unless you
 explicitly enable the sync feature described below.
 
 The title, artist and BPM of songs the extension has looked up are saved there
-too, so that you can search them in the sidebar. They are never synced.
+too, so that you can search them in the sidebar, along with the tags you add.
+They are never synced.
 
 Uninstalling the extension, or clearing its storage, deletes this data.
 
