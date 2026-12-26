@@ -10,7 +10,7 @@
   const { searchSongs } = window.DeezerBpm.search;
   const { trackListPath, fetchTrackList } = window.DeezerBpm.deezer;
   const { createDetailsLoader } = window.DeezerBpm.details;
-  const { showTrack, watchDeezerPage } = window.DeezerBpm.tabs;
+  const { showTrack, watchDeezerPage, listWithSession } = window.DeezerBpm.tabs;
 
   const storage =
     typeof browser !== "undefined" ? browser.storage : chrome.storage;
@@ -116,8 +116,8 @@
   }
 
   // Other pages, such as that of a song just clicked, leave the list as is.
-  async function onPageChanged(url) {
-    const path = url ? trackListPath(url) : null;
+  async function onPageChanged(tab) {
+    const path = tab?.url ? trackListPath(tab.url) : null;
     if (path === null || path === playlistPath) {
       return;
     }
@@ -127,15 +127,23 @@
     playlistNote = "Loading the playlist…";
     scheduleRender();
 
-    const tracks = await fetchTrackList(path);
+    // Private lists are refused or, for loved tracks, come back empty.
+    let tracks = await fetchTrackList(path);
+    if (!tracks?.size) {
+      tracks = (await listWithSession(tab.id, path)) ?? tracks;
+    }
     if (path !== playlistPath) {
       return;
     }
 
+    if (!tracks) {
+      // Lets the same page be tried again.
+      playlistPath = null;
+    }
     playlist = tracks ?? playlist;
     playlistNote = tracks
       ? "No songs with a BPM here."
-      : "Deezer does not share this playlist. It may be private.";
+      : "Could not read this playlist. It may be private: reload the Deezer tab and check that you are logged in.";
     scheduleRender();
     loader.start();
   }

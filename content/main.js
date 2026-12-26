@@ -192,6 +192,7 @@
   });
 
   window.DeezerBpm.navigation.initNavigation();
+  window.DeezerBpm.privateList.initPrivateList();
   setupTitleObserver(handleUrlChange);
   setupPopstateObserver(handleUrlChange);
   setupPagehideObserver(() => {

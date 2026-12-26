@@ -5,6 +5,7 @@
 
   const DEEZER_URL = "https://www.deezer.com";
   const OPEN_TRACK_MESSAGE = "open-track";
+  const LIST_TRACKS_MESSAGE = "list-tracks";
 
   async function listDeezerTabs() {
     const [candidates, currentWindow] = await Promise.all([
@@ -28,13 +29,13 @@
   }
 
   /**
-   * Calls back with the address of the Deezer page the user is looking at, now
-   * and whenever it changes. Undefined when Deezer is not open.
+   * Calls back with the Deezer tab the user is looking at, now and whenever its
+   * address changes. Undefined when Deezer is not open.
    */
   function watchDeezerPage(callback) {
     async function report() {
       const { candidates, playing, visible } = await listDeezerTabs();
-      callback((visible ?? playing ?? candidates[0])?.url);
+      callback(visible ?? playing ?? candidates[0]);
     }
 
     tabs.onUpdated.addListener((tabId, changes) => {
@@ -67,5 +68,23 @@
     await windows.update(tab.windowId, { focused: true });
   }
 
-  window.DeezerBpm.tabs = { showTrack, watchDeezerPage };
+  /**
+   * Reads a track list with the session of a Deezer tab.
+   *
+   * @returns {Promise<Map<string, object> | null>} null if that fails too.
+   */
+  async function listWithSession(tabId, path) {
+    try {
+      const { tracks } = await tabs.sendMessage(tabId, {
+        type: LIST_TRACKS_MESSAGE,
+        path,
+      });
+      return tracks && new Map(tracks.map(({ id, ...song }) => [id, song]));
+    } catch {
+      // The tab was opened before the extension was installed or updated.
+      return null;
+    }
+  }
+
+  window.DeezerBpm.tabs = { showTrack, watchDeezerPage, listWithSession };
 })();

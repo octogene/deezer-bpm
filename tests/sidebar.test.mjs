@@ -413,6 +413,31 @@ describe("this playlist", () => {
     await page.visit(PLAYLIST_URL);
     assert.match(page.text("#count"), /private/);
   });
+
+  for (const refusal of [{ error: { code: 800 } }, { data: [] }]) {
+    test(`asks the tab when Deezer answers ${JSON.stringify(refusal)}`, async () => {
+      const page = await openSidebar({
+        scope: "playlist",
+        tabs: [{ id: 10, windowId: 1, active: true, url: PLAYLIST_URL }],
+        lists: { "playlist/5/tracks": refusal },
+        store: { [BPM_CACHE_KEY]: { 1: 100 } },
+        onMessage: async () => ({
+          tracks: [{ id: "1", title: "Mine", artist: "A" }],
+        }),
+      });
+
+      assert.deepEqual(page.calls, [
+        ["sendMessage", 10, { type: "list-tracks", path: "playlist/5/tracks" }],
+      ]);
+      assert.deepEqual(page.rows(), [["Mine", "A", "100"]]);
+    });
+  }
+
+  test("does not involve the user's session for public lists", async () => {
+    const page = await openPlaylist();
+
+    assert.deepEqual(page.calls, []);
+  });
 });
 
 describe("opening a song", () => {

@@ -29,6 +29,7 @@ const SCRIPT_ORDER = [
   "utils.js",
   "cache.js",
   "navigation.js",
+  "private-list.js",
   "api.js",
   "tags.js",
   "tag-editor.js",

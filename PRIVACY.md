@@ -40,9 +40,11 @@ To show BPM and track information, the extension makes requests directly
 from your browser to Deezer's public API (`api.deezer.com`) — for example to
 look up a track by ID or search by title and artist. While the sidebar is open,
 it also looks up your songs whose title is still missing, and the songs of the
-playlist or album open in Deezer if you choose to list them. These requests go
-straight from your browser to Deezer, not through any server we operate, and
-are governed by [Deezer's own privacy policy](https://www.deezer.com/legal/personal-datas).
+playlist or album open in Deezer if you choose to list them. If that playlist is
+private, the Deezer tab reads its songs with your Deezer login instead, as the
+site itself does. Your login is not stored or used for anything else. All these
+requests go straight from your browser to Deezer, not through any server we
+operate, and are governed by [Deezer's own privacy policy](https://www.deezer.com/legal/personal-datas).
 We don't see or log this traffic.
 
 ## Optional sync feature
