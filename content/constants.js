@@ -33,6 +33,7 @@
     // Online-sync settings and per-code revision/baseline bookkeeping. Only
     // touched by the popup and background worker.
     SYNC_SETTINGS_KEY: "deezerBpmSync",
+    THEME_STORAGE_KEY: "dbpm:theme",
 
     // Special values
     COVER_PLACEHOLDER_ID: "d41d8cd98f00b204e9800998ecf8427e",

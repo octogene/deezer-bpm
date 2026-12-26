@@ -1,7 +1,18 @@
-/* Extends popup.css, which provides the colors and the base reset. */
+/* Extends popup.css, which provides the base reset. */
 
+/* Deezer's dark theme, replaced by the colors of the Deezer tab once known. The
+   derived colors lean towards the text color to stay readable in both themes. */
 :root {
   color-scheme: dark;
+  --bg: #000000;
+  --surface: #141216;
+  --border: #4e4c51;
+  --purple: #ad47ff;
+  --text: #ffffff;
+  --muted: #a19fa4;
+  --purple-lt: color-mix(in srgb, var(--purple) 60%, var(--text));
+  --green: color-mix(in srgb, #1db954 70%, var(--text));
+  --selected: color-mix(in srgb, var(--purple) 15%, var(--bg));
 }
 
 body {
@@ -64,7 +75,7 @@ body {
 }
 
 #scope input:checked + span {
-  background: var(--surface);
+  background: var(--selected);
   color: var(--purple-lt);
   font-weight: 700;
 }

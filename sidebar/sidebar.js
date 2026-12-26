@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { BPM_CACHE_STORAGE_KEY, MANUAL_BPM_STORAGE_KEY } =
+  const { BPM_CACHE_STORAGE_KEY, MANUAL_BPM_STORAGE_KEY, THEME_STORAGE_KEY } =
     window.DeezerBpm.constants;
   const { parseManualOverrides } = window.DeezerBpm.manualBpm;
   const { songIdFromKey, saveSong, removeSongs } = window.DeezerBpm.songs;
@@ -150,6 +150,7 @@
 
   async function load() {
     const stored = await storage.local.get(null);
+    applyTheme(stored[THEME_STORAGE_KEY]);
 
     for (const [key, value] of Object.entries(stored)) {
       addSong(key, value);
@@ -205,6 +206,7 @@
       );
     }
     addKnownBpms(changes[BPM_CACHE_STORAGE_KEY]?.newValue);
+    applyTheme(changes[THEME_STORAGE_KEY]?.newValue);
 
     forgetOthers();
     loader.start();
@@ -212,6 +214,19 @@
   }
 
   // ── UI ────────────────────────────────────────────────────────────────────
+
+  // Deezer's colors, as last seen in a tab (see content/theme.js).
+  function applyTheme(theme) {
+    if (!theme) {
+      return;
+    }
+
+    const { style } = document.documentElement;
+    style.setProperty("color-scheme", theme.scheme);
+    for (const [name, value] of Object.entries(theme.colors)) {
+      style.setProperty(name, value);
+    }
+  }
 
   function scheduleRender() {
     if (renderTimer !== null) {

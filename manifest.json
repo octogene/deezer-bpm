@@ -59,6 +59,7 @@
         "content/observers.js",
         "content/navigation.js",
         "content/private-list.js",
+        "content/theme.js",
         "content/main.js"
       ],
       "css": ["styles.css"],

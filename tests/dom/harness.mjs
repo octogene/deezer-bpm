@@ -30,6 +30,7 @@ const SCRIPT_ORDER = [
   "cache.js",
   "navigation.js",
   "private-list.js",
+  "theme.js",
   "api.js",
   "tags.js",
   "tag-editor.js",
