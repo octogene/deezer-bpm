@@ -6,8 +6,13 @@ import { JSDOM } from "jsdom";
 
 const PAGE = new URL("../../sidebar/sidebar.html", import.meta.url);
 
-function createStorage(store) {
+export function createStorage(store) {
   const listeners = [];
+  const notify = (changes) => {
+    for (const listener of listeners) {
+      listener(changes, "local");
+    }
+  };
 
   return {
     onChanged: { addListener: (listener) => listeners.push(listener) },
@@ -20,9 +25,12 @@ function createStorage(store) {
           changes[key] = { oldValue: store[key], newValue };
           store[key] = structuredClone(newValue);
         }
-        for (const listener of listeners) {
-          listener(changes, "local");
-        }
+        notify(changes);
+      },
+      remove: async (key) => {
+        const oldValue = store[key];
+        delete store[key];
+        notify({ [key]: { oldValue } });
       },
     },
   };
@@ -94,7 +102,7 @@ export async function openSidebar({
     calls,
     requested,
     rows: () =>
-      [...window.document.querySelectorAll("#results button")].map((row) =>
+      [...window.document.querySelectorAll("#results .song")].map((row) =>
         [...row.querySelectorAll("span")].map((cell) => cell.textContent),
       ),
     text: (selector) => window.document.querySelector(selector).textContent,
@@ -105,7 +113,26 @@ export async function openSidebar({
       await settle();
     },
     click: async (index) => {
-      window.document.querySelectorAll("#results button")[index].click();
+      window.document.querySelectorAll("#results .song")[index].click();
+      await settle();
+    },
+    tags: () =>
+      [...window.document.querySelectorAll("#tags button")].map(
+        (button) => button.textContent,
+      ),
+    clickTag: async (tag) => {
+      [...window.document.querySelectorAll("#tags button")]
+        .find((button) => button.textContent === tag)
+        .click();
+      await settle();
+    },
+    editTags: async (index, text, key = "Enter") => {
+      window.document.querySelectorAll(".edit-tags")[index].click();
+      const input = window.document.querySelector(".tag-input");
+      input.value += text;
+      input.dispatchEvent(
+        new window.KeyboardEvent("keydown", { key, bubbles: true }),
+      );
       await settle();
     },
   };

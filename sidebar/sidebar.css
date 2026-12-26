@@ -14,12 +14,14 @@ body {
   position: sticky;
   top: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 12px 0 8px;
   background: var(--bg);
 }
 
-#search input {
+#search input,
+.tag-input {
   min-width: 0;
   padding: 8px 10px;
   border: 1px solid var(--border);
@@ -29,7 +31,8 @@ body {
   font: inherit;
 }
 
-#search input:focus {
+#search input:focus,
+.tag-input:focus {
   outline: none;
   border-color: var(--purple);
 }
@@ -53,7 +56,13 @@ body {
   list-style: none;
 }
 
-#results button {
+#results li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+#results .song {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 10px;
@@ -105,4 +114,60 @@ body {
 .song-bpm--unknown {
   color: var(--muted);
   font-weight: 400;
+}
+
+.song-tags {
+  grid-column: 1 / -1;
+  color: var(--purple-lt);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+/* ── Tags ─────────────────────────────────────────────────────────────────── */
+
+#tags {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 84px;
+  overflow-y: auto;
+}
+
+#tags:empty {
+  display: none;
+}
+
+.tag {
+  width: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 400;
+}
+
+#tags .tag[aria-pressed="true"] {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #fff;
+}
+
+#results .edit-tags {
+  width: 26px;
+  padding: 4px 0;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.tag-input {
+  grid-column: 1 / -1;
+  margin: 2px 0 6px;
+}
+
+.dbpm-tag-input--error {
+  border-color: var(--red);
 }

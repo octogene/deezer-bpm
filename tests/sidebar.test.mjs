@@ -112,6 +112,124 @@ describe("search", () => {
   });
 });
 
+describe("tags", () => {
+  const TAGS = {
+    "dbpm:tags:2": ["chill", "running"],
+    "dbpm:tags:3": ["running"],
+  };
+  const titles = (page) => page.rows().map(([title]) => title);
+
+  test("filters by every selected tag, along with the BPM", async () => {
+    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    assert.deepEqual(page.tags(), ["chill", "running"]);
+
+    await page.clickTag("running");
+    assert.deepEqual(titles(page), ["Aerodynamic", "Around the World"]);
+
+    await page.type("#search-bpm", ">122");
+    assert.deepEqual(titles(page), ["Aerodynamic"]);
+
+    await page.type("#search-bpm", "");
+    await page.clickTag("chill");
+    assert.deepEqual(titles(page), ["Around the World"]);
+
+    await page.clickTag("chill");
+    await page.clickTag("running");
+    assert.equal(page.rows().length, 4);
+  });
+
+  test("finds tags from the text field", async () => {
+    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+
+    await page.type("#search-text", "daft chill");
+
+    assert.deepEqual(titles(page), ["Around the World"]);
+  });
+
+  test("adds tags to a song and cleans them up", async () => {
+    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+
+    await page.editTags(0, " #Late  Night, RUNNING,, F# #new");
+
+    const expected = ["running", "late night", "f#", "new"];
+    assert.deepEqual(page.store["dbpm:tags:3"], expected);
+    assert.equal(page.rows()[0][3], expected.join(", "));
+    assert.equal(page.document.querySelector(".tag-input"), null);
+  });
+
+  test("forgets a removed tag and its filter", async () => {
+    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    await page.clickTag("chill");
+
+    await page.window.chrome.storage.local.remove("dbpm:tags:2");
+    await settle();
+
+    assert.deepEqual(page.tags(), ["running"]);
+    assert.equal(page.rows().length, 4);
+  });
+
+  test("clearing the field removes the stored key", async () => {
+    const page = await openSidebar({ store: { ...library(), ...TAGS } });
+    page.document.querySelector(".edit-tags").click();
+    const input = page.document.querySelector(".tag-input");
+
+    input.value = "";
+    input.blur();
+    await settle();
+
+    assert.equal("dbpm:tags:3" in page.store, false);
+  });
+
+  test("Escape cancels", async () => {
+    const page = await openSidebar({ store: library() });
+
+    await page.editTags(0, "oops", "Escape");
+
+    assert.equal("dbpm:tags:3" in page.store, false);
+    assert.equal(page.document.querySelector(".tag-input"), null);
+  });
+
+  test("updates do not interrupt editing", async () => {
+    const page = await openSidebar({ store: library() });
+    page.document.querySelector(".edit-tags").click();
+    const input = page.document.querySelector(".tag-input");
+
+    await page.window.chrome.storage.local.set({
+      "dbpm:song:7": song("A new song", "Artist", 100),
+    });
+    await settle();
+    assert.equal(page.document.activeElement, input);
+
+    input.blur();
+    await settle();
+    assert.equal(page.rows().length, 5);
+  });
+
+  test("keeps the text when saving fails", async () => {
+    const page = await openSidebar({ store: library() });
+    page.window.chrome.storage.local.set = async () => {
+      throw new Error("Quota exceeded");
+    };
+
+    await page.editTags(0, "chill");
+
+    const input = page.document.querySelector(".tag-input");
+    assert.equal(input.value, "chill");
+    assert.match(input.title, /Quota exceeded/);
+  });
+
+  test("fetches the details of a tagged song it does not know", async () => {
+    const page = await openSidebar({
+      track: (id) => ({ id, title: "Tagged", artist: { name: "A" }, bpm: 90 }),
+    });
+
+    await page.window.chrome.storage.local.set({ "dbpm:tags:8": ["chill"] });
+    await settle();
+
+    assert.deepEqual(page.rows(), [["Tagged", "A", "90", "chill"]]);
+  });
+});
+
 describe("song details", () => {
   test("fetches missing details once, manual BPMs first", async () => {
     const page = await openSidebar({

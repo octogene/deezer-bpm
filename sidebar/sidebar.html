@@ -11,8 +11,8 @@
       <input
         type="search"
         id="search-text"
-        placeholder="Title or artist"
-        aria-label="Title or artist"
+        placeholder="Title, artist or tag"
+        aria-label="Title, artist or tag"
         autocomplete="off"
         spellcheck="false"
       />
@@ -25,6 +25,7 @@
         autocomplete="off"
         spellcheck="false"
       />
+      <div id="tags" role="group" aria-label="Filter by tag"></div>
     </form>
 
     <p id="count" role="status">Loading…</p>
@@ -36,6 +37,8 @@
     <script src="../content/manual-bpm.js"></script>
     <script src="../content/utils.js"></script>
     <script src="../content/songs.js"></script>
+    <script src="../content/tags.js"></script>
+    <script src="../content/tag-editor.js"></script>
     <script src="search.js"></script>
     <script src="details.js"></script>
     <script src="tabs.js"></script>

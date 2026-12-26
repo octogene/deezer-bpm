@@ -16,14 +16,16 @@
   }
 
   /**
-   * Finds the songs matching every word of `text` and the BPM filter.
+   * Finds the songs matching every word of `text`, the BPM filter and every
+   * selected tag.
    *
    * @param {Map<string, object>} songs Track id -> { title, artist, bpm }
    * @param {Map<string, number>} overrides Track id -> manual BPM
-   * @param {{ text: string, bpm: string }} query
+   * @param {Map<string, string[]>} tags Track id -> tags
+   * @param {{ text: string, bpm: string, tags: Set<string> }} query
    * @returns {object[] | null} null when the BPM filter cannot be understood.
    */
-  function searchSongs(songs, overrides, query) {
+  function searchSongs(songs, overrides, tags, query) {
     const hasBpmFilter = query.bpm.trim() !== "";
     const matchesBpm = parseBpmFilter(query.bpm);
     if (hasBpmFilter && !matchesBpm) {
@@ -45,12 +47,26 @@
         continue;
       }
 
-      const haystack = normalizeTrackKeyPart(`${song.title} ${song.artist}`);
+      const songTags = tags.get(id) ?? [];
+      if (![...query.tags].every((tag) => songTags.includes(tag))) {
+        continue;
+      }
+
+      const haystack = normalizeTrackKeyPart(
+        [song.title, song.artist, ...songTags].join(" "),
+      );
       if (!words.every((word) => haystack.includes(word))) {
         continue;
       }
 
-      results.push({ id, title: song.title, artist: song.artist, bpm, manual });
+      results.push({
+        id,
+        title: song.title,
+        artist: song.artist,
+        bpm,
+        manual,
+        tags: songTags,
+      });
     }
 
     return results.sort(hasBpmFilter ? compareBpms : compareTitles);
