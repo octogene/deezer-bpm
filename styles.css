@@ -94,8 +94,8 @@
   font-weight: 900 !important;
 }
 
-/* Filter widget inside badge */
-#deezer-bpm-badge .dbpm-filter-widget {
+/* Filter and tag widgets inside badge */
+#deezer-bpm-badge :is(.dbpm-filter-widget, .dbpm-tag-widget) {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -110,13 +110,13 @@
   transition: width .25s ease, border-color .25s;
 }
 
-#deezer-bpm-badge .dbpm-filter-widget--open {
+#deezer-bpm-badge :is(.dbpm-filter-widget--open, .dbpm-tag-widget--open) {
   width: 160px;
   border-color: var(--tempo-colors-background-accent-primary-default, #a238ff);
 }
 
 /* Icon button — always visible, anchors the left edge */
-#deezer-bpm-badge .dbpm-filter-btn {
+#deezer-bpm-badge :is(.dbpm-filter-btn, .dbpm-tag-btn) {
   pointer-events: auto !important;
   flex-shrink: 0;
   display: flex;
@@ -132,21 +132,21 @@
   transition: color .2s;
 }
 
-#deezer-bpm-badge .dbpm-filter-btn svg {
+#deezer-bpm-badge :is(.dbpm-filter-btn, .dbpm-tag-btn) svg {
   fill: currentColor;
 }
 
-#deezer-bpm-badge .dbpm-filter-btn:hover,
-#deezer-bpm-badge .dbpm-filter-widget--open .dbpm-filter-btn {
+#deezer-bpm-badge :is(.dbpm-filter-btn, .dbpm-tag-btn):hover,
+#deezer-bpm-badge :is(.dbpm-filter-widget--open, .dbpm-tag-widget--open) :is(.dbpm-filter-btn, .dbpm-tag-btn) {
   color: var(--tempo-colors-background-accent-primary-default, #a238ff);
 }
 
-#deezer-bpm-badge .dbpm-filter-btn--on {
+#deezer-bpm-badge :is(.dbpm-filter-btn--on, .dbpm-tag-btn--on) {
   color: #a238ff !important;
 }
 
 /* Text input — hidden when collapsed, visible when open */
-#deezer-bpm-badge .dbpm-filter-input {
+#deezer-bpm-badge :is(.dbpm-filter-input, .dbpm-tag-input) {
   flex: 1;
   min-width: 0;
   padding: 0 4px;
@@ -160,8 +160,27 @@
   transition: opacity .15s .1s;
 }
 
-#deezer-bpm-badge .dbpm-filter-widget--open .dbpm-filter-input {
+#deezer-bpm-badge :is(.dbpm-filter-widget--open, .dbpm-tag-widget--open) :is(.dbpm-filter-input, .dbpm-tag-input) {
   opacity: 1;
+}
+
+/* Tag widget */
+#deezer-bpm-badge .dbpm-tag-widget--open {
+  width: 200px;
+}
+
+#deezer-bpm-badge .dbpm-tag-btn {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#deezer-bpm-badge .dbpm-tag-btn:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+#deezer-bpm-badge .dbpm-tag-input--error {
+  color: #ff5c7a;
 }
 
 /* Confirm button — hidden when collapsed */
