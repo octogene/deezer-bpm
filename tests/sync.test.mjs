@@ -159,9 +159,13 @@ test("an oversized track id cannot block syncing", async () => {
 
 test("CSV import skips oversized track ids", () => {
   const window = {};
-  for (const file of ["content/manual-bpm.js", "popup/csv.js"]) {
+  for (const file of [
+    "content/manual-bpm.js",
+    "content/tags.js",
+    "popup/csv.js",
+  ]) {
     const script = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-    new Function("window", script)(window);
+    new Function("window", "chrome", script)(window, {});
   }
   const longest = "1".repeat(20);
 
@@ -171,7 +175,7 @@ test("CSV import skips oversized track ids", () => {
 
   assert.deepEqual(result, {
     valid: { [longest]: 100 },
-    imported: 1,
+    tags: null,
     skipped: 1,
   });
 });

@@ -53,5 +53,50 @@
     await storage.local.set({ [tagsKey(trackId)]: tags });
   }
 
-  window.DeezerBpm.tags = { tagsIdFromKey, parseTags, loadTags, saveTags };
+  /** Tags of every tagged song, by track id. */
+  async function loadAllTags() {
+    const all = new Map();
+    for (const [key, tags] of Object.entries(await storage.local.get(null))) {
+      const id = tagsIdFromKey(key);
+      if (id !== null) {
+        all.set(id, tags);
+      }
+    }
+    return all;
+  }
+
+  /** Adds tags to those already saved, so that nothing is lost. */
+  async function addTags(added) {
+    const existing = await loadAllTags();
+    const values = {};
+    for (const [id, tags] of added) {
+      values[tagsKey(id)] = [
+        ...new Set([...(existing.get(id) ?? []), ...tags]),
+      ];
+    }
+    await storage.local.set(values);
+  }
+
+  async function replaceAllTags(replacement) {
+    const existing = await loadAllTags();
+    const values = {};
+    for (const [id, tags] of replacement) {
+      values[tagsKey(id)] = tags;
+    }
+
+    // Written first: a failure must not leave the user without tags.
+    await storage.local.set(values);
+    const removed = [...existing.keys()].filter((id) => !replacement.has(id));
+    await storage.local.remove(removed.map(tagsKey));
+  }
+
+  window.DeezerBpm.tags = {
+    tagsIdFromKey,
+    parseTags,
+    loadTags,
+    saveTags,
+    loadAllTags,
+    addTags,
+    replaceAllTags,
+  };
 })();

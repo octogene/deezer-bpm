@@ -11,7 +11,8 @@
   const { MANUAL_BPM_STORAGE_KEY, SYNC_SETTINGS_KEY } =
     window.DeezerBpm.constants;
   const { parseManualOverrides } = window.DeezerBpm.manualBpm;
-  const { buildCsv } = window.DeezerBpm.csv;
+  const { loadAllTags } = window.DeezerBpm.tags;
+  const { buildCsv, describeCounts } = window.DeezerBpm.csv;
 
   let els = {};
   let currentWindowId = null;
@@ -68,11 +69,10 @@
 
   async function refreshCount() {
     try {
-      const overrides = await readOverrides();
-      const n = Object.keys(overrides).length;
-      els.count.textContent =
-        n === 1 ? "1 manual BPM saved" : `${n} manual BPMs saved`;
-      els.exportBtn.disabled = n === 0;
+      const n = Object.keys(await readOverrides()).length;
+      const { size } = await loadAllTags();
+      els.count.textContent = `${describeCounts(n, size)} saved`;
+      els.exportBtn.disabled = n + size === 0;
     } catch {
       els.count.textContent = "Could not read saved BPMs.";
     }
@@ -85,8 +85,8 @@
 
     try {
       const overrides = await readOverrides();
-      const ids = Object.keys(overrides);
-      const csv = buildCsv(ids, overrides, runtime.getManifest().version);
+      const tags = await loadAllTags();
+      const csv = buildCsv(overrides, tags, runtime.getManifest().version);
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -99,7 +99,7 @@
       URL.revokeObjectURL(url);
 
       setStatus(
-        `Exported ${ids.length} manual BPM${ids.length === 1 ? "" : "s"}.`,
+        `Exported ${describeCounts(Object.keys(overrides).length, tags.size)}.`,
         "ok",
       );
     } catch (error) {

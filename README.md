@@ -7,7 +7,7 @@ A browser extension for Firefox and Chrome that displays the BPM of songs on [De
 - **Floating badge** — shows the BPM of the currently playing track in a fixed badge at the bottom-right of the page
 - **Playlist mode** — shows the BPM next to each track in a playlist or album view, loaded lazily as you scroll
 - **BPM Selection & Filtering** — select and filter tracks by BPM range using expressions like `>120` or `124`
-- **Manual BPM overrides** — double-click a BPM cell to set your own value; export/import them as CSV
+- **Manual BPM overrides** — double-click a BPM cell to set your own value; export/import them as CSV, along with your tags
 - **Online sync** — sync your manual overrides across browsers with a private sync code (no account needed)
 - **Persistent preference** — playlist mode and other settings are remembered across sessions
 - **Localized** — UI available in English and French
