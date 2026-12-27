@@ -5,7 +5,8 @@
     typeof browser !== "undefined" ? browser.runtime : chrome.runtime;
 
   const { DEBUG_STORAGE_KEY } = window.DeezerBpm.constants;
-  const { validateAndBuild } = window.DeezerBpm.csv;
+  const { addTags, replaceAllTags } = window.DeezerBpm.tags;
+  const { validateAndBuild, describeCounts } = window.DeezerBpm.csv;
 
   const DEBUG = localStorage.getItem(DEBUG_STORAGE_KEY) === "1";
   const log = (...args) => {
@@ -56,23 +57,17 @@
       }
 
       const replaceAll = els.replaceAll.checked;
-      log("Writing overrides:", { replaceAll, imported: result.imported });
+      const bpmCount = Object.keys(result.valid).length;
+      log("Writing overrides:", { replaceAll, bpmCount });
 
-      const response = await runtime.sendMessage({
-        type: "import-manual-overrides",
-        overrides: result.valid,
-        replaceAll,
-      });
-      if (!response?.ok) {
-        throw new Error(response?.error || "manual override import failed");
+      if (bpmCount || replaceAll) {
+        await importBpms(result.valid, replaceAll);
       }
-      log("Import write succeeded; total overrides:", response.count);
+      if (result.tags) {
+        await (replaceAll ? replaceAllTags : addTags)(result.tags);
+      }
 
-      const parts = [
-        `Imported ${result.imported} manual BPM${
-          result.imported === 1 ? "" : "s"
-        }`,
-      ];
+      const parts = [`Imported ${describeCounts(bpmCount, result.tags?.size)}`];
       if (result.skipped) {
         parts.push(
           `${result.skipped} row${result.skipped === 1 ? "" : "s"} skipped`,
@@ -87,6 +82,19 @@
     } finally {
       els.chooseBtn.disabled = false;
     }
+  }
+
+  // The background script writes the BPMs, as a sync may be changing them too.
+  async function importBpms(overrides, replaceAll) {
+    const response = await runtime.sendMessage({
+      type: "import-manual-overrides",
+      overrides,
+      replaceAll,
+    });
+    if (!response?.ok) {
+      throw new Error(response?.error || "manual override import failed");
+    }
+    log("Import write succeeded; total overrides:", response.count);
   }
 
   function setStatus(message, kind) {

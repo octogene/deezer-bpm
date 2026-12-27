@@ -7,7 +7,7 @@ A browser extension for Firefox and Chrome that displays the BPM of songs on [De
 - **Floating badge** — shows the BPM of the currently playing track in a fixed badge at the bottom-right of the page
 - **Playlist mode** — shows the BPM next to each track in a playlist or album view, loaded lazily as you scroll
 - **BPM Selection & Filtering** — select and filter tracks by BPM range using expressions like `>120` or `124`
-- **Manual BPM overrides** — double-click a BPM cell to set your own value; export/import them as CSV
+- **Manual BPM overrides** — double-click a BPM cell to set your own value; export/import them as CSV, along with your tags
 - **Online sync** — sync your manual overrides across browsers with a private sync code (no account needed)
 - **Persistent preference** — playlist mode and other settings are remembered across sessions
 - **Localized** — UI available in English and French
@@ -57,6 +57,12 @@ A browser extension for Firefox and Chrome that displays the BPM of songs on [De
 4. To filter or select tracks by BPM, click the **filter icon** on the badge
    - Enter an expression: `>120` (greater than 120), `<=90` (less or equal to 90), `120-130` (range), or `124` (exact match)
    - Matching tracks are highlighted and automatically checked in the playlist
+5. To tag the playing song, click **#** next to the BPM badge and enter tags separated by commas
+6. To search your songs, open the extension popup and click **Open sidebar**
+   - **My songs** lists those you tagged or set the BPM of, **This playlist** those of the playlist or album open in Deezer; songs without a BPM are left out
+   - Search by title, artist, tag or BPM, using the same expressions
+   - Click **#** next to a song to edit its tags, and the tags at the top to filter by them
+   - Click a song to open it in the Deezer tab without interrupting the music
 
 ## Syncing manual overrides across browsers
 
@@ -93,6 +99,7 @@ deezer-bpm/
 ├── background.js   # service worker: update page + online-sync engine/alarm
 ├── content/        # content script modules
 ├── popup/          # browser-action popup (export/import + sync UI)
+├── sidebar/        # song search (Firefox sidebar, Chrome side panel)
 ├── worker/         # Cloudflare Worker + D1 sync backend (deploy separately)
 ├── styles.css      # badge and inline BPM tag styles
 ├── _locales/       # internationalization support

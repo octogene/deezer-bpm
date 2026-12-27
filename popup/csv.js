@@ -7,26 +7,37 @@
   // separate windows with no other way to share code.
 
   const { isValidTrackId, isValidManualBpm } = window.DeezerBpm.manualBpm;
+  const { parseTags } = window.DeezerBpm.tags;
 
-  // Schema version written into (and validated from) the export file.
+  // Schema version written into (and validated from) the export file. Still 1
+  // with the tags column: older versions ignore it and can read the BPMs.
   const CSV_FORMAT_VERSION = 1;
-  const CSV_HEADER = "track_id,bpm";
+  const CSV_HEADER = "track_id,bpm,tags";
 
-  // The file is intentionally just track_id + bpm: that is the complete,
-  // lossless representation of a manual override, needs no network, and
-  // round-trips exactly. Both fields are digits only, so no CSV escaping is
-  // required.
-  function buildCsv(ids, overrides, extensionVersion) {
+  // The file only holds what the user entered: it needs no network and
+  // round-trips exactly. A song may have a BPM, tags, or both:
+  //
+  //   3135556,123,"chill, running"
+  //   3135557,,"chill"
+  function buildCsv(overrides, tags, extensionVersion) {
     const lines = [
       `# Deezer BPM manual overrides; format=${CSV_FORMAT_VERSION}; extension=${extensionVersion}`,
       CSV_HEADER,
     ];
 
-    for (const id of ids) lines.push(`${id},${overrides[id]}`);
+    for (const id of new Set([...Object.keys(overrides), ...tags.keys()])) {
+      lines.push(`${id},${overrides[id] ?? ""},${quoteTags(tags.get(id))}`);
+    }
 
     return lines.join("\r\n") + "\r\n";
   }
 
+  function quoteTags(tags) {
+    return tags ? `"${tags.join(", ").replaceAll('"', '""')}"` : "";
+  }
+
+  // Returns the BPMs in `valid`, and in `tags` a Map of the tags, or null if the
+  // file has no tags column.
   function validateAndBuild(text) {
     const { rows } = detectDelimiterAndParse(text);
 
@@ -38,6 +49,7 @@
     const header = rows[headerIdx].map((h) => h.trim().toLowerCase());
     const idIdx = header.indexOf("track_id");
     const bpmIdx = header.indexOf("bpm");
+    const tagsIdx = header.indexOf("tags");
 
     if (idIdx === -1 || bpmIdx === -1) {
       return {
@@ -58,6 +70,7 @@
     }
 
     const valid = {};
+    const tags = tagsIdx === -1 ? null : new Map();
     let skipped = 0;
 
     for (let i = headerIdx + 1; i < rows.length; i++) {
@@ -66,22 +79,29 @@
 
       const id = (cells[idIdx] ?? "").trim();
       const bpm = Number((cells[bpmIdx] ?? "").trim());
+      const rowTags = tags ? parseTags(cells[tagsIdx] ?? "") : [];
+      const hasBpm = isValidManualBpm(bpm);
 
-      if (isValidTrackId(id) && isValidManualBpm(bpm)) {
-        valid[id] = bpm;
-      } else {
+      if (!isValidTrackId(id) || (!hasBpm && !rowTags.length)) {
         skipped++;
+        continue;
+      }
+
+      if (hasBpm) {
+        valid[id] = bpm;
+      }
+      if (rowTags.length) {
+        tags.set(id, rowTags);
       }
     }
 
-    const imported = Object.keys(valid).length;
-    if (imported === 0) {
+    if (!Object.keys(valid).length && !tags?.size) {
       return {
         error: `No valid rows found (${skipped} skipped). Nothing was imported.`,
       };
     }
 
-    return { valid, imported, skipped };
+    return { valid, tags, skipped };
   }
 
   function isBlankRow(row) {
@@ -196,9 +216,21 @@
     return rows;
   }
 
+  /** "2 manual BPMs and 1 tagged song" */
+  function describeCounts(bpmCount, tagCount) {
+    const bpms = `${bpmCount} manual BPM${bpmCount === 1 ? "" : "s"}`;
+    if (!tagCount) {
+      return bpms;
+    }
+
+    const songs = `${tagCount} tagged song${tagCount === 1 ? "" : "s"}`;
+    return bpmCount ? `${bpms} and ${songs}` : songs;
+  }
+
   window.DeezerBpm.csv = {
     CSV_FORMAT_VERSION,
     buildCsv,
     validateAndBuild,
+    describeCounts,
   };
 })();

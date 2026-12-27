@@ -28,7 +28,13 @@ const SCRIPT_ORDER = [
   "manual-bpm.js",
   "utils.js",
   "cache.js",
+  "navigation.js",
+  "private-list.js",
+  "theme.js",
   "api.js",
+  "tags.js",
+  "tag-editor.js",
+  "tag-widget.js",
   "badge.js",
   "playlist.js",
 ];
@@ -50,11 +56,21 @@ function runContentScript(window, filename) {
  * @param {object} [options.resolver] Stub for `window.DeezerBpm.resolver`,
  *   which badge.js reads at load time. Defaults to a no-op
  *   `detectTrackIdFromPlayer`.
+ * @param {object} [options.storage] Stub for `chrome.storage`. Defaults to an
+ *   empty one that ignores writes.
  * @param {string} [options.html] Initial document body markup.
  */
 export function createContentScriptEnvironment({
   sendMessage = () => Promise.resolve({ ok: true }),
   resolver = { detectTrackIdFromPlayer: () => null },
+  storage = {
+    onChanged: { addListener: () => {} },
+    local: {
+      get: async () => ({}),
+      set: async () => {},
+      remove: async () => {},
+    },
+  },
   html = "<!doctype html><html><body></body></html>",
 } = {}) {
   const dom = new JSDOM(html, {
@@ -67,13 +83,7 @@ export function createContentScriptEnvironment({
     runtime: {
       sendMessage: (...args) => sendMessage(...args),
     },
-    storage: {
-      local: {
-        get: async () => ({}),
-        set: async () => {},
-        remove: async () => {},
-      },
-    },
+    storage,
   };
 
   // jsdom does not implement CSS.escape; playlist.js uses it to build

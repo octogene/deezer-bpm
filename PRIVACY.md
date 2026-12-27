@@ -26,16 +26,25 @@ you.
 
 Your manual BPM overrides are saved in your browser's local extension
 storage (`storage.local`). This never leaves your device unless you
-explicitly enable the sync feature described below. Uninstalling the
-extension, or clearing its storage, deletes this data.
+explicitly enable the sync feature described below.
+
+The tags you add to songs are saved there too, along with the title, artist and
+BPM of the songs you tagged or set the BPM of, so that you can search them in the
+sidebar. They are never synced.
+
+Uninstalling the extension, or clearing its storage, deletes this data.
 
 ## Requests to Deezer's own API
 
 To show BPM and track information, the extension makes requests directly
 from your browser to Deezer's public API (`api.deezer.com`) — for example to
-look up a track by ID or search by title and artist. These requests go
-straight from your browser to Deezer, not through any server we operate, and
-are governed by [Deezer's own privacy policy](https://www.deezer.com/legal/personal-datas).
+look up a track by ID or search by title and artist. While the sidebar is open,
+it also looks up your songs whose title is still missing, and the songs of the
+playlist or album open in Deezer if you choose to list them. If that playlist is
+private, the Deezer tab reads its songs with your Deezer login instead, as the
+site itself does. Your login is not stored or used for anything else. All these
+requests go straight from your browser to Deezer, not through any server we
+operate, and are governed by [Deezer's own privacy policy](https://www.deezer.com/legal/personal-datas).
 We don't see or log this traffic.
 
 ## Optional sync feature

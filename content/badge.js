@@ -22,6 +22,8 @@
 
   const { detectTrackIdFromPlayer } = window.DeezerBpm.resolver;
 
+  const { createTagWidget, setTagTrack } = window.DeezerBpm.tagWidget;
+
   let currentTrackId = null;
   let badgeUpdateTimer = null;
   let badgeUpdateRunning = false;
@@ -88,6 +90,7 @@
     disc.appendChild(value);
     disc.appendChild(listButton);
 
+    badge.appendChild(createTagWidget());
     badge.appendChild(filterWidget);
     badge.appendChild(disc);
   }
@@ -228,6 +231,7 @@
       if (!trackId) {
         setBadgeValue("–");
         currentTrackId = null;
+        setTagTrack(null);
         return;
       }
 
@@ -237,6 +241,7 @@
       }
 
       currentTrackId = trackId;
+      setTagTrack(trackId);
       setBadgeValue("…");
 
       await fetchBpmCached(trackId);

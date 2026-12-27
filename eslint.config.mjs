@@ -2,7 +2,12 @@ import globals from "globals";
 
 export default [
   {
-    files: ["content/**/*.js", "popup/**/*.js", "background.js"],
+    files: [
+      "content/**/*.js",
+      "popup/**/*.js",
+      "sidebar/**/*.js",
+      "background.js",
+    ],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "script",

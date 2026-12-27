@@ -11,9 +11,11 @@
   const { MANUAL_BPM_STORAGE_KEY, SYNC_SETTINGS_KEY } =
     window.DeezerBpm.constants;
   const { parseManualOverrides } = window.DeezerBpm.manualBpm;
-  const { buildCsv } = window.DeezerBpm.csv;
+  const { loadAllTags } = window.DeezerBpm.tags;
+  const { buildCsv, describeCounts } = window.DeezerBpm.csv;
 
   let els = {};
+  let currentWindowId = null;
 
   document.addEventListener("DOMContentLoaded", init);
 
@@ -22,6 +24,7 @@
       count: document.getElementById("count"),
       exportBtn: document.getElementById("export-btn"),
       importBtn: document.getElementById("import-btn"),
+      sidebarBtn: document.getElementById("sidebar-btn"),
       status: document.getElementById("status"),
       syncCode: document.getElementById("sync-code"),
       generateBtn: document.getElementById("generate-btn"),
@@ -35,6 +38,8 @@
 
     els.exportBtn.addEventListener("click", onExport);
     els.importBtn.addEventListener("click", openImportWindow);
+    els.sidebarBtn.addEventListener("click", openSidebar);
+    windows.getCurrent().then(({ id }) => (currentWindowId = id));
 
     els.generateBtn.addEventListener("click", onGenerateCode);
     els.copyBtn.addEventListener("click", onCopyCode);
@@ -64,11 +69,10 @@
 
   async function refreshCount() {
     try {
-      const overrides = await readOverrides();
-      const n = Object.keys(overrides).length;
-      els.count.textContent =
-        n === 1 ? "1 manual BPM saved" : `${n} manual BPMs saved`;
-      els.exportBtn.disabled = n === 0;
+      const n = Object.keys(await readOverrides()).length;
+      const { size } = await loadAllTags();
+      els.count.textContent = `${describeCounts(n, size)} saved`;
+      els.exportBtn.disabled = n + size === 0;
     } catch {
       els.count.textContent = "Could not read saved BPMs.";
     }
@@ -81,8 +85,8 @@
 
     try {
       const overrides = await readOverrides();
-      const ids = Object.keys(overrides);
-      const csv = buildCsv(ids, overrides, runtime.getManifest().version);
+      const tags = await loadAllTags();
+      const csv = buildCsv(overrides, tags, runtime.getManifest().version);
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -95,7 +99,7 @@
       URL.revokeObjectURL(url);
 
       setStatus(
-        `Exported ${ids.length} manual BPM${ids.length === 1 ? "" : "s"}.`,
+        `Exported ${describeCounts(Object.keys(overrides).length, tags.size)}.`,
         "ok",
       );
     } catch (error) {
@@ -126,6 +130,23 @@
       width: 360,
       height: 340,
     });
+  }
+
+  // ── Sidebar ───────────────────────────────────────────────────────────────
+
+  // Both browsers only allow this directly inside a click, so nothing may be
+  // awaited first. That is why the window id is looked up in init().
+  async function openSidebar() {
+    try {
+      if (typeof browser !== "undefined" && browser.sidebarAction) {
+        await browser.sidebarAction.open();
+      } else {
+        await chrome.sidePanel.open({ windowId: currentWindowId });
+      }
+      window.close();
+    } catch (error) {
+      setStatus(`Could not open the sidebar: ${error.message}`, "err");
+    }
   }
 
   // ── Sync ──────────────────────────────────────────────────────────────────

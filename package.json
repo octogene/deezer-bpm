@@ -4,11 +4,11 @@
   "scripts": {
     "configure:sync-endpoint": "node scripts/configure-sync-endpoint.mjs",
     "manifest:chrome": "node scripts/use-chrome-manifest.mjs",
-    "test": "node --test tests/merge.test.mjs tests/sync.test.mjs tests/playlist-dom.test.mjs",
+    "test": "node --test tests/merge.test.mjs tests/sync.test.mjs tests/playlist-dom.test.mjs tests/navigation.test.mjs tests/sidebar.test.mjs tests/tag-widget.test.mjs tests/private-list.test.mjs tests/theme.test.mjs tests/csv.test.mjs tests/manifest.test.mjs",
     "test:worker": "node --test --test-concurrency=1 --test-timeout=300000 tests/worker.test.mjs tests/limits.test.mjs tests/safety.test.mjs",
-    "lint:js": "eslint content popup scripts tests background.js web-ext-config.mjs",
-    "format": "prettier --write \"content/**/*.js\" \"popup/**/*.{js,html}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"docs/**/*.html\" \"worker/*.md\" \"*.{js,mjs,json,md}\"",
-    "format:check": "prettier --check \"content/**/*.js\" \"popup/**/*.{js,html}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"docs/**/*.html\" \"worker/*.md\" \"*.{js,mjs,json,md}\""
+    "lint:js": "eslint content popup sidebar scripts tests background.js web-ext-config.mjs",
+    "format": "prettier --write \"content/**/*.js\" \"popup/**/*.{js,html}\" \"sidebar/**/*.{js,html,css}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"docs/**/*.html\" \"worker/*.md\" \"*.{js,mjs,json,md}\"",
+    "format:check": "prettier --check \"content/**/*.js\" \"popup/**/*.{js,html}\" \"sidebar/**/*.{js,html,css}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"docs/**/*.html\" \"worker/*.md\" \"*.{js,mjs,json,md}\""
   },
   "devDependencies": {
     "eslint": "^10.1.0",

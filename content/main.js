@@ -191,6 +191,9 @@
     onReady: handleMiniplayerReady,
   });
 
+  window.DeezerBpm.navigation.initNavigation();
+  window.DeezerBpm.privateList.initPrivateList();
+  window.DeezerBpm.theme.initTheme();
   setupTitleObserver(handleUrlChange);
   setupPopstateObserver(handleUrlChange);
   setupPagehideObserver(() => {
